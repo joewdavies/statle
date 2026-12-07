@@ -1,7 +1,6 @@
 import { Box, Text, useMantineColorScheme } from '@mantine/core';
 import { Country, getCountryName } from '../../data/countries/countries';
-import { convertDistance, getDistance } from 'geolib';
-import { getCompassDirection, directionMap, sharesLandBorder } from '../../services/geo';
+import { getCompassDirection, directionMap, getGuessFeedback, formatDistanceKm } from '../../services/geo';
 import { dataset } from '../../data/stats/dataset';
 import { BASE_CELL_STYLE, GUESS_GRID } from './grid';
 import { useLanguage } from '../../hooks/useLanguage';
@@ -16,35 +15,12 @@ export function GuessRow({ guessCountry, country }: Props) {
   const { t, language } = useLanguage();
 
   const isCorrect = guessCountry.code === country.code;
-
-  const isBordering = sharesLandBorder(
-    guessCountry.code,
-    country.code,
-    dataset
-  );
-
-  const distance = isCorrect
-    ? 0
-    : isBordering
-      ? 1
-      : Math.round(
-          convertDistance(
-            getDistance(
-              { latitude: guessCountry.latitude, longitude: guessCountry.longitude },
-              { latitude: country.latitude, longitude: country.longitude }
-            ),
-            'km'
-          )
-        );
+  const { distanceKm, proximity } = getGuessFeedback(guessCountry, country, dataset);
 
   const direction = getCompassDirection(
     { latitude: guessCountry.latitude, longitude: guessCountry.longitude },
     { latitude: country.latitude, longitude: country.longitude }
   );
-
-  const proximity = isCorrect
-    ? 100
-    : Math.max(0, Math.min(99, 100 - (distance / 20000) * 100));
 
   const border =
     colorScheme === 'dark'
@@ -59,10 +35,6 @@ export function GuessRow({ guessCountry, country }: Props) {
     whiteSpace: 'nowrap' as const,
     overflow: 'hidden',
     textOverflow: 'ellipsis',
-  };
-
-  const spaceAsThousandSeparator = function (number: number) {
-    return number.toLocaleString(language).replace(/[\u00a0\u202f,]/gi, ' ');
   };
 
   return (
@@ -84,7 +56,7 @@ export function GuessRow({ guessCountry, country }: Props) {
 
       {/* Distance */}
       <Box style={cellStyle} className={isCorrect ? 'guess-cell correct-cell' : 'guess-cell'}>
-        <Text size="sm">{spaceAsThousandSeparator(distance)}km</Text>
+        <Text size="sm">{formatDistanceKm(distanceKm, language)}km</Text>
       </Box>
 
       {/* Direction */}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { UserStatsService, GameResult } from './userStats'
+import { UserStatsService, GameResult, InvalidStatsBackupError } from './userStats'
 import { dedupeStatleHistoryV1 } from './migrations'
 
 const game = (over: Partial<GameResult> = {}): GameResult => ({
@@ -71,7 +71,7 @@ describe('UserStatsService', () => {
         })
       )
     )
-    const s = UserStatsService.getUserStats(6)
+    const s = UserStatsService.getUserStats(6, new Date(2025, 0, 6, 12))
     expect(s.played).toBe(6)
     expect(s.wins).toBe(5)
     expect(s.winRate).toBeCloseTo(5 / 6)
@@ -84,6 +84,29 @@ describe('UserStatsService', () => {
   it('ignores wins whose guess count is outside the distribution', () => {
     UserStatsService.upsert(game({ guessCount: 99, guesses: ['x'] }))
     expect(UserStatsService.getUserStats(6).guessDistribution).toEqual([0, 0, 0, 0, 0, 0])
+  })
+
+  it('exports and restores complete history without touching other storage', () => {
+    UserStatsService.upsert(game())
+    const backup = UserStatsService.exportBackup()
+    UserStatsService.clear()
+    localStorage.setItem('statle-lang', 'fr')
+    localStorage.setItem('statle:daily:2025-01-01:state', 'daily progress')
+    UserStatsService.replaceHistory(UserStatsService.parseBackup(backup))
+    expect(UserStatsService.getAll()).toEqual([game()])
+    expect(localStorage.getItem('statle-lang')).toBe('fr')
+    expect(localStorage.getItem('statle:daily:2025-01-01:state')).toBe('daily progress')
+  })
+
+  it.each([
+    '{invalid json',
+    JSON.stringify({ format: 'statle-history', version: 2, games: [] }),
+    JSON.stringify({ format: 'statle-history', version: 1, games: [game({ date: '2025-02-30' })] }),
+    JSON.stringify({ format: 'statle-history', version: 1, games: [{ ...game(), guesses: [null] }] }),
+  ])('rejects invalid backups without changing existing history', (backup) => {
+    UserStatsService.upsert(game())
+    expect(() => UserStatsService.parseBackup(backup)).toThrow(InvalidStatsBackupError)
+    expect(UserStatsService.getAll()).toEqual([game()])
   })
 
   it('migrates the legacy array key to v1', () => {

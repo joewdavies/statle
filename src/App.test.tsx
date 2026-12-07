@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MantineProvider } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import { MAX_GUESSES } from './constants'
 
-vi.mock('./components/globe/globe-journey', () => ({ default: () => <div data-testid="globe" /> }))
+vi.mock('./components/globe/globe-journey', () => ({ default: () => <div data-testid="globe"><canvas /></div> }))
 vi.mock('react-confetti-explosion', () => ({ default: () => <div data-testid="confetti" /> }))
-vi.mock('react-snowfall', () => ({ default: () => null }))
+vi.mock('react-snowfall', () => ({ default: ({ color }: { color: string }) => <div data-testid="snowfall" data-color={color} /> }))
 
 const NOW = new Date(2025, 5, 1, 12)
 const KEY = '2025-06-01'
@@ -18,6 +18,7 @@ const FINISHED_KEY = `statle:daily:${KEY}:finished`
 async function loadApp() {
   vi.resetModules()
   const { LanguageProvider } = await import('./hooks/useLanguage')
+  const { ChristmasProvider } = await import('./hooks/useChristmas')
   const { default: App } = await import('./App')
   const { getDailyCountry } = await import('./helpers/getRandomCountry')
   const { countries } = await import('./data/countries/countries')
@@ -26,7 +27,7 @@ async function loadApp() {
   const view = render(
     <MantineProvider>
       <LanguageProvider>
-        <App />
+        <ChristmasProvider><App /></ChristmasProvider>
       </LanguageProvider>
     </MantineProvider>
   )
@@ -52,7 +53,24 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
 })
+
+function resultOutsideViewport() {
+  const scroll = vi.fn()
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scroll })
+  const original = HTMLElement.prototype.getBoundingClientRect
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    if (this.getAttribute('aria-label') === 'Game result') {
+      return { top: 130, bottom: 1400, left: 0, right: 400, width: 400, height: 1270, x: 0, y: 130, toJSON() {} }
+    }
+    if (this.tagName === 'CANVAS') {
+      return { top: 400, bottom: 1000, left: 0, right: 400, width: 400, height: 600, x: 0, y: 400, toJSON() {} }
+    }
+    return original.call(this)
+  })
+  return scroll
+}
 
 describe('<App /> daily game', () => {
   it('starts a fresh round with a single clue and a search box', async () => {
@@ -112,6 +130,9 @@ describe('<App /> daily game', () => {
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({ countryCode: target.code, result: 'lost', guessCount: MAX_GUESSES })
     expect(items[0].guesses).toEqual(wrong.slice(0, MAX_GUESSES))
+    await waitFor(() => expect(screen.getByRole('region', { name: 'Game result' })).toHaveTextContent('Game over'), { timeout: 8000 })
+    expect(screen.getByTestId('globe')).toBeInTheDocument()
+    expect(screen.queryByTestId('confetti')).not.toBeInTheDocument()
   })
 
   it('does not record the same finished game twice across reloads', async () => {
@@ -181,14 +202,132 @@ describe('<App /> daily game', () => {
   })
 
   it('shows the globe journey and celebration once a win has finished revealing', async () => {
-    vi.useRealTimers()
+    const scroll = resultOutsideViewport()
     const user = userEvent.setup()
     const { target } = await loadApp()
     await guess(user, target.name)
     await waitFor(() => expect(screen.getByTestId('globe')).toBeInTheDocument(), { timeout: 8000 })
+    expect(screen.getByRole('region', { name: 'Game result' }).compareDocumentPosition(screen.getByText('Factsheet')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1))
     expect(screen.getByTestId('confetti')).toBeInTheDocument()
     expect(notifications.show).toHaveBeenCalledWith(expect.objectContaining({ color: 'green', message: 'Nice job!' }))
   }, 15000)
+
+  it('does not scroll a restored result or interrupt a user scrolling during the reveal', async () => {
+    const scroll = resultOutsideViewport()
+    const user = userEvent.setup()
+    const first = await loadApp()
+    await guess(user, first.target.name)
+    fireEvent.wheel(window)
+    await waitFor(() => expect(screen.getByTestId('globe')).toBeInTheDocument(), { timeout: 8000 })
+    expect(scroll).not.toHaveBeenCalled()
+    first.unmount()
+
+    await loadApp()
+    expect(screen.getByTestId('globe')).toBeInTheDocument()
+    expect(scroll).not.toHaveBeenCalled()
+  }, 15000)
+
+  it('lets players turn off all Christmas decorations and remembers the choice', async () => {
+    vi.setSystemTime(new Date(2025, 11, 25, 12))
+    const user = userEvent.setup()
+    const first = await loadApp()
+    expect(screen.getByText('Happy holidays!')).toBeVisible()
+    expect(screen.getByTestId('snowfall')).toHaveAttribute('data-color', '#56789a99')
+    expect(first.container.querySelector('img[src="./img/santa-hat.png"]')).toBeInTheDocument()
+    expect(first.container.querySelector('.tabler-icon-snowman')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Toggle color scheme' }))
+    await waitFor(() => expect(screen.getByTestId('snowfall')).toHaveAttribute('data-color', '#ffffffbb'))
+    await user.click(screen.getByRole('button', { name: 'Help & About' }))
+    await user.click(await screen.findByRole('switch', { name: /^Christmas decorations/ }))
+    expect(localStorage.getItem('statle:christmas-decorations')).toBe('off')
+    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('snowfall')).not.toBeInTheDocument()
+    expect(first.container.querySelector('img[src="./img/santa-hat.png"]')).not.toBeInTheDocument()
+    expect(first.container.querySelector('.tabler-icon-snowman')).not.toBeInTheDocument()
+    first.unmount()
+
+    await loadApp()
+    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Help & About' }))
+    expect(await screen.findByRole('switch', { name: /^Christmas decorations/ })).not.toBeChecked()
+    await user.click(await screen.findByRole('switch', { name: /^Christmas decorations/ }))
+    expect(screen.getByText('Happy holidays!')).toBeVisible()
+  })
+
+  it('omits seasonal motion when reduced motion is requested', async () => {
+    vi.setSystemTime(new Date(2025, 11, 25, 12))
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    const user = userEvent.setup()
+    const { target, container } = await loadApp()
+    expect(screen.getByText('Happy holidays!')).toBeVisible()
+    expect(screen.queryByTestId('snowfall')).not.toBeInTheDocument()
+    await guess(user, target.name)
+    await waitFor(() => expect(screen.getByTestId('globe')).toBeInTheDocument(), { timeout: 8000 })
+    expect(container.querySelector('.christmas-celebration')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('confetti')).not.toBeInTheDocument()
+  }, 15000)
+
+  it('uses a snowflake celebration for a Christmas win', async () => {
+    vi.setSystemTime(new Date(2025, 11, 25, 12))
+    const user = userEvent.setup()
+    const { target, container } = await loadApp()
+    await guess(user, target.name)
+    await waitFor(() => expect(screen.getByTestId('globe')).toBeInTheDocument(), { timeout: 8000 })
+    expect(container.querySelectorAll('.christmas-celebration span')).toHaveLength(7)
+    expect(screen.queryByTestId('confetti')).not.toBeInTheDocument()
+  }, 15000)
+
+  it('uses the same January cutoff for all decorations', async () => {
+    vi.setSystemTime(new Date(2026, 0, 7, 12))
+    const { container } = await loadApp()
+    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    expect(container.querySelector('img[src="./img/santa-hat.png"]')).not.toBeInTheDocument()
+  })
+
+  it('reports a failed decoration preference save without changing the setting', async () => {
+    vi.setSystemTime(new Date(2025, 11, 25, 12))
+    const user = userEvent.setup()
+    await loadApp()
+    await user.click(screen.getByRole('button', { name: 'Help & About' }))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage unavailable') })
+    await user.click(await screen.findByRole('switch', { name: /^Christmas decorations/ }))
+    expect(screen.getByRole('switch', { name: /^Christmas decorations/ })).toBeChecked()
+    expect(screen.getByText('Happy holidays!')).toBeVisible()
+    expect(notifications.show).toHaveBeenCalledWith(expect.objectContaining({ color: 'red', message: 'Could not save Christmas decoration settings.' }))
+  })
+
+  it('updates the decorations when the preference changes in another tab', async () => {
+    vi.setSystemTime(new Date(2025, 11, 25, 12))
+    await loadApp()
+    act(() => {
+      localStorage.setItem('statle:christmas-decorations', 'off')
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'statle:christmas-decorations',
+        newValue: 'off',
+        storageArea: localStorage,
+      }))
+    })
+    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', {
+        key: 'statle:christmas-decorations',
+        newValue: 'on',
+        storageArea: sessionStorage,
+      }))
+    })
+    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+  })
 
   it('reloads at local midnight so the next puzzle loads', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })

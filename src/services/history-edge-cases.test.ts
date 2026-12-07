@@ -137,23 +137,49 @@ describe('UserStatsService.getUserStats', () => {
 
   it('keeps the best streak after a loss breaks the run', () => {
     seq('won', 'won', 'won', 'lost', 'won')
-    const s = UserStatsService.getUserStats(6)
+    const s = UserStatsService.getUserStats(6, new Date(2025, 0, 5, 12))
     expect(s.maxStreak).toBe(3)
     expect(s.currentStreak).toBe(1)
   })
 
   it('reports a zero current streak after a loss', () => {
     seq('won', 'won', 'lost')
-    const s = UserStatsService.getUserStats(6)
+    const s = UserStatsService.getUserStats(6, new Date(2025, 0, 3, 12))
     expect(s.currentStreak).toBe(0)
     expect(s.maxStreak).toBe(2)
   })
 
   it('computes win rate, played and wins', () => {
     seq('won', 'lost', 'won', 'lost')
-    const s = UserStatsService.getUserStats(6)
+    const s = UserStatsService.getUserStats(6, new Date(2025, 0, 4, 12))
     expect(s).toMatchObject({ played: 4, wins: 2, winRate: 0.5 })
     expect(s.lastGame?.date).toBe('2025-01-04')
+  })
+
+  it('breaks a streak after a missed day', () => {
+    store([
+      game({ date: '2025-01-01' }),
+      game({ date: '2025-01-03', countryCode: 'ES', finishedAt: 2 }),
+    ])
+    const stats = UserStatsService.getUserStats(6, new Date(2025, 0, 3, 12))
+    expect(stats.currentStreak).toBe(1)
+    expect(stats.maxStreak).toBe(1)
+  })
+
+  it('keeps yesterday’s streak active until the current day is missed', () => {
+    store([
+      game({ date: '2025-01-01' }),
+      game({ date: '2025-01-02', countryCode: 'ES', finishedAt: 2 }),
+    ])
+    const stats = UserStatsService.getUserStats(6, new Date(2025, 0, 3, 12))
+    expect(stats.currentStreak).toBe(2)
+  })
+
+  it('expires the current streak when the latest win is more than one day old', () => {
+    store([game({ date: '2025-01-01' })])
+    const stats = UserStatsService.getUserStats(6, new Date(2025, 0, 3, 12))
+    expect(stats.currentStreak).toBe(0)
+    expect(stats.maxStreak).toBe(1)
   })
 
   it('has a zero win rate and no last game for an empty history', () => {

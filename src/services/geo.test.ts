@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { directionMap, getCompassDirection, getRhumbBearing, sharesLandBorder } from './geo'
+import {
+  directionMap,
+  formatDistanceKm,
+  getCompassDirection,
+  getGuessFeedback,
+  getRhumbBearing,
+  sharesLandBorder,
+} from './geo'
 
 const at = (latitude: number, longitude: number) => ({ latitude, longitude })
 
@@ -65,5 +72,29 @@ describe('sharesLandBorder', () => {
   it('returns false when no border exists or data is missing', () => {
     expect(sharesLandBorder('JP', 'FR', data)).toBe(false)
     expect(sharesLandBorder('XX', 'YY', data)).toBe(false)
+  })
+})
+
+describe('getGuessFeedback', () => {
+  const data = { FR: { borders: ['ES'] }, ES: { borders: ['FR'] } }
+  const france = { code: 'FR', ...at(0, 0) }
+  const spain = { code: 'ES', ...at(0, 10) }
+
+  it('uses the game distance and proximity for bordering countries', () => {
+    expect(getGuessFeedback(spain, france, data)).toEqual({
+      distanceKm: 1,
+      proximity: 99,
+    })
+  })
+
+  it('marks a correct guess as zero distance and full proximity', () => {
+    expect(getGuessFeedback(france, france, data)).toEqual({
+      distanceKm: 0,
+      proximity: 100,
+    })
+  })
+
+  it('formats example distances the same way as guess rows', () => {
+    expect(formatDistanceKm(2834, 'en')).toBe('2 834')
   })
 })

@@ -15,6 +15,13 @@ type HistoryFile = {
   items: GameResult[];
 };
 
+export class InvalidStatsBackupError extends Error {
+  constructor() {
+    super("Invalid Statle history backup");
+    this.name = "InvalidStatsBackupError";
+  }
+}
+
 const HISTORY_KEY_V1 = "statleHistory.v1";
 const LEGACY_KEY = "statleHistory"; // auto-migrate if present
 
@@ -23,6 +30,29 @@ function todayStr(d = new Date()) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+const MS_PER_DAY = 86_400_000;
+
+function dayNumber(date: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(0);
+  parsed.setUTCFullYear(year, month - 1, day);
+  parsed.setUTCHours(0, 0, 0, 0);
+
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return parsed.getTime() / MS_PER_DAY;
 }
 
 function readRaw(): HistoryFile {
@@ -69,6 +99,32 @@ function equalGameContent(a: GameResult, b: GameResult) {
     a.guessCount === b.guessCount &&
     a.guesses.length === b.guesses.length &&
     a.guesses.every((v, i) => v === b.guesses[i])
+  );
+}
+
+function isGameResult(value: unknown): value is GameResult {
+  if (typeof value !== "object" || value === null) return false;
+  const game = value as Record<string, unknown>;
+  return (
+    typeof game.date === "string" &&
+    dayNumber(game.date) !== null &&
+    typeof game.countryCode === "string" &&
+    game.countryCode.trim().length > 0 &&
+    game.countryCode.length <= 20 &&
+    typeof game.countryName === "string" &&
+    game.countryName.trim().length > 0 &&
+    game.countryName.length <= 200 &&
+    (game.result === "won" || game.result === "lost") &&
+    Array.isArray(game.guesses) &&
+    game.guesses.length <= 100 &&
+    game.guesses.every((guess: unknown) => typeof guess === "string" && guess.length <= 200) &&
+    typeof game.guessCount === "number" &&
+    Number.isSafeInteger(game.guessCount) &&
+    game.guessCount >= 0 &&
+    game.guessCount <= 100 &&
+    typeof game.finishedAt === "number" &&
+    Number.isSafeInteger(game.finishedAt) &&
+    game.finishedAt >= 0
   );
 }
 
@@ -137,30 +193,87 @@ export const UserStatsService = {
     writeRaw({ v: 1, items: [] });
   },
 
+  exportBackup(): string {
+    return JSON.stringify({ format: "statle-history", version: 1, games: UserStatsService.getAll() }, null, 2);
+  },
+
+  parseBackup(raw: string): GameResult[] {
+    let data: unknown;
+    try {
+      data = JSON.parse(raw);
+    } catch (error) {
+      if (error instanceof SyntaxError) throw new InvalidStatsBackupError();
+      throw error;
+    }
+
+    if (typeof data !== "object" || data === null) throw new InvalidStatsBackupError();
+    const backup = data as Record<string, unknown>;
+    if (
+      backup.format !== "statle-history" ||
+      backup.version !== 1 ||
+      !Array.isArray(backup.games) ||
+      backup.games.length > 10000 ||
+      !backup.games.every(isGameResult)
+    ) {
+      throw new InvalidStatsBackupError();
+    }
+    return backup.games;
+  },
+
+  replaceHistory(games: GameResult[]) {
+    if (!games.every(isGameResult) || games.length > 10000) throw new InvalidStatsBackupError();
+    writeRaw({ v: 1, items: games });
+  },
+
   /** Aggregate stats for UI. */
-  getUserStats(maxGuesses: number) {
+  getUserStats(maxGuesses: number, now = new Date()) {
     const list = UserStatsService.getAll();
     const played = list.length;
     const wins = list.filter((g) => g.result === "won").length;
     const winRate = played ? wins / played : 0;
 
-    // streaks across *all* games, including multiple per day
-    let current = 0;
-    let max = 0;
-    for (const g of list) {
-      if (g.result === "won") {
-        current += 1;
-        if (current > max) max = current;
+    const dailyResults: Array<{ day: number | null; result: GameResult["result"] }> = [];
+    for (const game of list) {
+      const day = dayNumber(game.date);
+      const previous = dailyResults[dailyResults.length - 1];
+      if (day !== null && previous?.day === day) {
+        previous.result = game.result;
       } else {
-        current = 0;
+        dailyResults.push({ day, result: game.result });
       }
     }
-    // tail wins
-    let tail = 0;
-    for (let i = list.length - 1; i >= 0; i--) {
-      if (list[i].result === "won") tail += 1;
-      else break;
+
+    let consecutiveWins = 0;
+    let max = 0;
+    let previousDay: number | null = null;
+    for (const result of dailyResults) {
+      if (result.day === null) {
+        consecutiveWins = 0;
+        previousDay = null;
+        continue;
+      }
+
+      if (result.result === "won") {
+        consecutiveWins =
+          previousDay !== null && result.day === previousDay + 1
+            ? consecutiveWins + 1
+            : 1;
+        max = Math.max(max, consecutiveWins);
+      } else {
+        consecutiveWins = 0;
+      }
+      previousDay = result.day;
     }
+
+    const latestDay = dailyResults[dailyResults.length - 1];
+    const today = dayNumber(todayStr(now));
+    const currentStreak =
+      latestDay?.result === "won" &&
+      latestDay.day !== null &&
+      today !== null &&
+      (latestDay.day === today || latestDay.day === today - 1)
+        ? consecutiveWins
+        : 0;
 
     // guess distribution (wins only)
     const dist = new Array(Math.max(1, maxGuesses)).fill(0);
@@ -174,7 +287,7 @@ export const UserStatsService = {
       played,
       wins,
       winRate,
-      currentStreak: tail,
+      currentStreak,
       maxStreak: max,
       guessDistribution: dist,
       lastGame: list[list.length - 1] ?? null,

@@ -1,64 +1,22 @@
-import { ActionIcon, Flex, Modal, Text } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
-import { IconQuestionMark } from '@tabler/icons-react';
-import { convertDistance, getDistance } from 'geolib';
+import { Flex, Text } from '@mantine/core';
 import { countries, getCountryName } from '../../data/countries/countries';
-import { getCompassDirection, directionMap } from '../../services/geo';
+import { dataset } from '../../data/stats/dataset';
+import { formatDistanceKm, getCompassDirection, directionMap, getGuessFeedback } from '../../services/geo';
 import { GuessRow } from '../guess-list/guess-row';
 import { useLanguage } from '../../hooks/useLanguage';
 
-export function Rules() {
-  const [opened, { open, close }] = useDisclosure(false);
+export function RulesContent() {
   const { t, language } = useLanguage();
 
   const country1 = countries[140];
   const country2 = countries[142];
   const targetCountry = countries[25];
-  const distance1 = convertDistance(
-    getDistance(
-      {
-        latitude: country1.latitude,
-        longitude: country1.longitude,
-      },
-      {
-        latitude: targetCountry.latitude,
-        longitude: targetCountry.longitude,
-      }
-    ),
-    'km'
-  ).toFixed(0);
-
-  const distance2 = convertDistance(
-    getDistance(
-      {
-        latitude: country2.latitude,
-        longitude: country2.longitude,
-      },
-      {
-        latitude: targetCountry.latitude,
-        longitude: targetCountry.longitude,
-      }
-    ),
-    'km'
-  ).toFixed(0);
-
-  const proximity1 = Math.floor(100 - (Number(distance1) / 20000) * 100);
-  const proximity2 = Math.floor(100 - (Number(distance2) / 20000) * 100);
+  const feedback1 = getGuessFeedback(country1, targetCountry, dataset);
+  const feedback2 = getGuessFeedback(country2, targetCountry, dataset);
 
   return (
-    <>
-      <Modal
-        opened={opened}
-        onClose={close}
-        title={t("How to play")}
-        size={'lg'}
-        styles={{
-          title: {
-            fontWeight: 500,
-          },
-        }}
-      >
         <Flex direction={'column'} gap={16}>
+          <Text fw={600}>{t("How to play")}</Text>
           <Text size="sm">
             {t("Guess the country in 6 guesses.")}
           </Text>
@@ -80,7 +38,7 @@ export function Rules() {
               country={targetCountry}
             />
             <Text size="sm">
-              {t("Your guess")} {getCountryName(country1, language)} is {distance1}
+              {t("Your guess")} {getCountryName(country1, language)} is {formatDistanceKm(feedback1.distanceKm, language)}
               {t("km away from the target location, the target location is in the")} {
                 t(directionMap[
                 getCompassDirection(
@@ -95,7 +53,7 @@ export function Rules() {
                 )
                 ])
               }{' '}
-              {t("direction and you have")} {proximity1}{t("% of proximity!")}
+              {t("direction and you have")} {Math.round(feedback1.proximity)}{t("% of proximity!")}
             </Text>
           </Flex>
 
@@ -105,7 +63,7 @@ export function Rules() {
           />
           <Text size="sm">
             {t("Your second guess")} <Text span fw={500} />
-            {getCountryName(country2, language)} {t("is getting closer!")} {distance2}
+            {getCountryName(country2, language)} {t("is getting closer!")} {formatDistanceKm(feedback2.distanceKm, language)}
             {t("km away,")} {
               t(directionMap[
               getCompassDirection(
@@ -120,7 +78,7 @@ export function Rules() {
               )
               ])
             }{' '}
-            {t("and")} {proximity2}%!
+            {t("and")} {Math.round(feedback2.proximity)}%!
           </Text>
 
           <GuessRow
@@ -134,10 +92,5 @@ export function Rules() {
             {t(", it's the location to guess! Congrats! 🎉")}
           </Text>
         </Flex>
-      </Modal>
-      <ActionIcon onClick={open} size={'lg'} variant="default">
-        <IconQuestionMark stroke={1.5} />
-      </ActionIcon>
-    </>
   );
 }

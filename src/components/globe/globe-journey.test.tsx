@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import GlobeJourney from './globe-journey'
 import { renderWithProviders } from '../../test/render'
 import { countries } from '../../data/countries/countries'
@@ -34,6 +35,23 @@ function fakeContext(canvas: HTMLCanvasElement) {
 type RO = { cb: ResizeObserverCallback; disconnected: boolean }
 let observers: RO[] = []
 let rect = { width: 0, height: 0 }
+let intersectionVisible = true
+let intersectionCallback: IntersectionObserverCallback | null = null
+
+class CapturingIntersectionObserver {
+  constructor(callback: IntersectionObserverCallback) {
+    intersectionCallback = callback
+  }
+  observe() { fireIntersection(intersectionVisible) }
+  disconnect() { intersectionCallback = null }
+}
+
+function fireIntersection(visible: boolean) {
+  intersectionCallback?.(
+    [{ isIntersecting: visible, intersectionRatio: visible ? 1 : 0 } as IntersectionObserverEntry],
+    {} as IntersectionObserver,
+  )
+}
 
 class CapturingResizeObserver {
   entry: RO
@@ -78,9 +96,12 @@ const renderGlobe = (props: Partial<React.ComponentProps<typeof GlobeJourney>> =
 beforeEach(() => {
   observers = []
   rect = { width: 0, height: 0 }
+  intersectionVisible = true
+  intersectionCallback = null
   setVisibility('visible')
   Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 })
   vi.stubGlobal('ResizeObserver', CapturingResizeObserver)
+  vi.stubGlobal('IntersectionObserver', CapturingIntersectionObserver)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     () => ({ ...rect, top: 0, left: 0, right: rect.width, bottom: rect.height, x: 0, y: 0, toJSON() {} }) as DOMRect
   )
@@ -120,6 +141,85 @@ describe('<GlobeJourney /> interaction and drawing', () => {
     const { canvas } = renderGlobe({ width: 400, height: 400, rotateDuration: 10, stepDuration: 10 })
     await vi.waitFor(() => expect(calls(canvas).lineTo?.length ?? 0).toBeGreaterThan(0), { timeout: 3000 })
     expect(calls(canvas).moveTo.length).toBeGreaterThan(0)
+  })
+
+  it('starts only when visible and pauses off-screen or in a hidden tab', async () => {
+    intersectionVisible = false
+    const { canvas } = renderGlobe({ rotateDuration: 400, stepDuration: 10 })
+    const initial = calls(canvas).clearRect.length
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(calls(canvas).clearRect.length).toBe(initial)
+
+    act(() => fireIntersection(true))
+    await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBeGreaterThan(initial + 1))
+    act(() => fireIntersection(false))
+    const offscreen = calls(canvas).clearRect.length
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(calls(canvas).clearRect.length).toBe(offscreen)
+    act(() => fireIntersection(true))
+    await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBeGreaterThan(offscreen + 1))
+    setVisibility('hidden')
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    const paused = calls(canvas).clearRect.length
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(calls(canvas).clearRect.length).toBe(paused)
+
+    setVisibility('visible')
+    act(() => document.dispatchEvent(new Event('visibilitychange')))
+    await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBeGreaterThan(paused + 1))
+  })
+
+  it('replays a completed journey on request and describes the route', async () => {
+    const user = userEvent.setup()
+    const { canvas } = renderGlobe({ rotateDuration: 10, stepDuration: 10 })
+    expect(screen.getByText('Guesses: Germany and Spain')).toBeInTheDocument()
+    expect(screen.getByText('Answer: France')).toBeInTheDocument()
+    expect(canvas).toHaveAttribute('aria-hidden', 'true')
+
+    await vi.waitFor(async () => {
+      const count = calls(canvas).clearRect.length
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(count).toBeGreaterThan(2)
+      expect(calls(canvas).clearRect.length).toBe(count)
+    }, { timeout: 3000 })
+    const finished = calls(canvas).clearRect.length
+    await user.click(screen.getByRole('button', { name: 'Replay journey' }))
+    await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBeGreaterThan(finished + 1))
+  })
+
+  it('shows the final route without animation when reduced motion is requested', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+    const { canvas } = renderGlobe()
+    expect(screen.queryByRole('button', { name: 'Replay journey' })).not.toBeInTheDocument()
+    expect(screen.getByText('Guesses: Germany and Spain')).toBeVisible()
+    const initial = calls(canvas).clearRect.length
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(calls(canvas).clearRect.length).toBe(initial)
+  })
+
+  it('moves a sleigh along the journey only when Christmas decorations are enabled', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2025, 11, 25, 12))
+    const first = renderGlobe({ rotateDuration: 300, stepDuration: 10 })
+    await vi.waitFor(() => {
+      const positions = calls(first.canvas).translate ?? []
+      expect(new Set(positions.map((point) => point.map((n: number) => Math.round(n)).join(','))).size).toBeGreaterThan(1)
+    }, { timeout: 3000 })
+    first.unmount()
+
+    localStorage.setItem('statle:christmas-decorations', 'off')
+    const second = renderGlobe({ rotateDuration: 100, stepDuration: 10 })
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(calls(second.canvas).translate).toBeUndefined()
   })
 
   it('prevents page scroll for wheel gestures on the globe but not outside it', () => {

@@ -32,9 +32,7 @@ import {
 
 import { GiGoat } from "react-icons/gi";
 import { LandBorders } from './land-borders';
-import { isChristmas } from '../../helpers/isChristmas';
-
-const christmas = isChristmas();
+import { useChristmas } from '../../hooks/useChristmas';
 
 type StatCluesProps = {
   country: Country;
@@ -47,7 +45,7 @@ type StatCluesProps = {
 // Keys for safer icon mapping
 // eslint-disable-next-line react-refresh/only-export-components
 export const clueIcons = {
-  population: christmas ? <IconSnowman size={20} /> : <IconUser size={20} />,
+  population: <IconUser size={20} />,
   gdpPerCapita: <IconCurrencyDollar size={20} />,
   lifeExpectancy: <IconHeartbeat size={20} />,
   unemployment: <IconBriefcaseOff size={20} />,
@@ -55,18 +53,28 @@ export const clueIcons = {
   area: <IconRulerMeasure size={20} />,
   goats: <GiGoat size={20} />,
   carSide: <IconSteeringWheel size={20} />,
-  forestArea: christmas ? <IconChristmasTree size={20} /> : <IconTree size={20} />,
+  forestArea: <IconTree size={20} />,
   precipitation: <IconCloudRain size={20} />,
   co2: <IconCloud size={20} />, // TODO: swap for a nicer CO2 icon if you want
   corruption: <IconEyeDollar size={20} />, // TODO: swap for a nicer corruption icon if you want
   landlocked: <IconLock size={20} />,
   tax: <IconCoins size={20} />,
   cereal: <IconWheat size={20} />,
-  airPassengers: christmas ? <IconSleigh size={20} /> : <IconPlane size={20} />,
+  airPassengers: <IconPlane size={20} />,
   bribes: <IconMoneybag size={20} />,
   electricity: <IconBolt size={20} />,
   borders: <IconBorderAll size={20} />
 } as const;
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function getClueIcons(christmas: boolean): typeof clueIcons {
+  return christmas ? {
+    ...clueIcons,
+    population: <IconSnowman size={20} />,
+    forestArea: <IconChristmasTree size={20} />,
+    airPassengers: <IconSleigh size={20} />,
+  } : clueIcons;
+}
 
 // Keys for safer icon mapping, derived from the icon map
 type ClueKey = keyof typeof clueIcons;
@@ -85,6 +93,8 @@ export function StatClues({
   revealAll
 }: StatCluesProps) {
   const { t, language } = useLanguage();
+  const { christmas } = useChristmas();
+  const icons = getClueIcons(christmas);
   const stats = statsByCode?.[country.code] ?? null;
 
   // Build clues in the order you want to reveal them.
@@ -151,7 +161,7 @@ export function StatClues({
                       className={isNew ? 'new-clue stat-clue-box' : 'stat-clue-box'}
                     >
                       <Group gap="xs" wrap="nowrap">
-                        {clueIcons[s.key]}
+                        {icons[s.key]}
                         <Text size="sm" className='stat-row'>
                           <Text className='stat-label' span fw={600}>
                             {s.label}{s.key !== 'landlocked' ? ':' : ''}{' '}

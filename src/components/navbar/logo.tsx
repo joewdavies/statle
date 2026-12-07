@@ -1,12 +1,11 @@
 import { Flex, Title, Image } from '@mantine/core';
+import { useChristmas } from '../../hooks/useChristmas';
 
 export function Logo() {
-  const christmas =
-    (new Date().getMonth() === 11 && new Date().getDate() >= 1) || // December (month 11)
-    (new Date().getMonth() === 0 && new Date().getDate() <= 7);   // January (month 0)
+  const { christmas } = useChristmas();
 
   return (
-    <Flex align={'center'} gap={4} justify={'center'}>
+    <Flex align={'center'} gap={4} justify={'center'} style={{ position: 'relative' }}>
       {/* Both icons stay in the DOM so the browser preloads them; CSS swaps them with no flicker. */}
       <Image
         src="./img/statle-icon.png"
@@ -29,11 +28,14 @@ export function Logo() {
       </Title>
       {christmas && <Image
         src="./img/santa-hat.png"
-        alt="Santa hat"
+        alt=""
+        aria-hidden="true"
         width={25}
         height={25}
         style={{
-          transform: 'translate(-20px, -5px)',
+          position: 'absolute',
+          right: -5,
+          top: -5,
           pointerEvents: 'none',
         }}
       />}

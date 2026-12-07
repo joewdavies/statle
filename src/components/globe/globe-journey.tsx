@@ -1,7 +1,7 @@
 // src/components/globe-journey.tsx
 import { useEffect, useRef, useState } from 'react';
 import { zoom as d3Zoom, zoomIdentity } from 'd3-zoom';
-import { geoOrthographic, geoPath, geoInterpolate } from 'd3-geo';
+import { geoOrthographic, geoPath, geoInterpolate, geoDistance } from 'd3-geo';
 import { easeCubicInOut } from 'd3-ease';
 import { interpolate } from 'd3-interpolate';
 import { timer, now } from 'd3-timer';
@@ -10,9 +10,12 @@ import { feature } from 'topojson-client';
 import worldTopoJSON from '../../data/world-topo.json';
 // @ts-expect-error versor ships no type declarations
 import versor from 'versor';
-import { useMantineColorScheme } from '@mantine/core';
+import { Button, Flex, Text, useMantineColorScheme } from '@mantine/core';
+import { useReducedMotion } from '@mantine/hooks';
 import { Country } from '../../data/countries/countries';
 import { select, pointers } from 'd3-selection';
+import { useLanguage } from '../../hooks/useLanguage';
+import { useChristmas } from '../../hooks/useChristmas';
 
 type Guess = {
   code?: string;
@@ -42,8 +45,14 @@ export default function GlobeJourney({
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const rotationAnimRef = useRef<any | null>(null);
   const currentIndex = useRef(0);
+  const completedRef = useRef(false);
+  const [inView, setInView] = useState(false);
+  const [tabVisible, setTabVisible] = useState(() => document.visibilityState !== 'hidden');
+  const [replay, setReplay] = useState(0);
+  const reducedMotion = useReducedMotion();
+  const { t, language } = useLanguage();
+  const { christmas } = useChristmas();
   const [canvasSize, setCanvasSize] = useState(() => ({
     width,
     height,
@@ -58,6 +67,40 @@ export default function GlobeJourney({
   const visitedColor = '#ff6b6b';
   const correctColor = '#248b24';
   const glow = false;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const onVisibilityChange = () => setTabVisible(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const observer = new IntersectionObserver(([entry]) => {
+        setInView(entry.isIntersecting && entry.intersectionRatio >= 0.25);
+      }, { threshold: 0.25 });
+      observer.observe(container);
+      return () => {
+        observer.disconnect();
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      };
+    }
+
+    const checkVisibility = () => {
+      const rect = container.getBoundingClientRect();
+      const visibleHeight = Math.max(0, Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0));
+      const visibleWidth = Math.max(0, Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0));
+      setInView(rect.width > 0 && rect.height > 0 && visibleWidth * visibleHeight >= rect.width * rect.height * 0.25);
+    };
+    checkVisibility();
+    window.addEventListener('scroll', checkVisibility, { passive: true });
+    window.addEventListener('resize', checkVisibility);
+    return () => {
+      window.removeEventListener('scroll', checkVisibility);
+      window.removeEventListener('resize', checkVisibility);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -129,6 +172,12 @@ export default function GlobeJourney({
 
     const sphere = { type: 'Sphere' };
     const visitedCountries = new Set<string>();
+    let cancelled = false;
+    let rotationAnimation: ReturnType<typeof timer> | null = null;
+    let resolveRotation: (() => void) | null = null;
+    let waitId: number | null = null;
+    let resolveWait: (() => void) | null = null;
+    let sleighPosition: [number, number] | null = null;
 
     // rAF deduplication — prevents multiple render calls per frame
     let rafId: number | null = null;
@@ -203,6 +252,39 @@ export default function GlobeJourney({
 
       // Labels
       renderLabels(context);
+      if (christmas && sleighPosition) renderSleigh(context, sleighPosition);
+    }
+
+    function renderSleigh(ctx: CanvasRenderingContext2D, position: [number, number]) {
+      const rotation = projection.rotate();
+      if (geoDistance(position, [-rotation[0], -rotation[1]]) > Math.PI / 2) return;
+      const point = projection(position);
+      if (!point) return;
+      ctx.save();
+      ctx.translate(point[0], point[1] - 12);
+      ctx.beginPath();
+      ctx.moveTo(-9, -5);
+      ctx.lineTo(7, -5);
+      ctx.lineTo(5, 1);
+      ctx.lineTo(-5, 1);
+      ctx.closePath();
+      ctx.fillStyle = '#b62d3a';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-8, 4);
+      ctx.lineTo(6, 4);
+      ctx.quadraticCurveTo(10, 4, 10, 1);
+      ctx.moveTo(-4, 1);
+      ctx.lineTo(-4, 4);
+      ctx.moveTo(4, 1);
+      ctx.lineTo(4, 4);
+      ctx.strokeStyle = '#e5b84f';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
     }
 
     function renderGlow(ctx: CanvasRenderingContext2D) {
@@ -440,13 +522,24 @@ export default function GlobeJourney({
 
       visitedCountries.clear();
       for (let i = 0; i < guesses.length; i++) {
+        if (cancelled) return;
         const g = guesses[i];
         currentIndex.current = i;
         if (g.code) visitedCountries.add(g.code);
 
-        await rotateTo(g.latitude, g.longitude, rotateDuration);
+        const previous = guesses[i - 1];
+        await rotateTo(g.latitude, g.longitude, rotateDuration, previous);
+        if (cancelled) return;
         render();
         await wait(stepDuration);
+      }
+      if (!cancelled && correctCountry && guesses[guesses.length - 1]?.code !== correctCountry.code) {
+        await rotateTo(correctCountry.latitude, correctCountry.longitude, rotateDuration, guesses[guesses.length - 1]);
+      }
+      if (!cancelled) {
+        completedRef.current = true;
+        sleighPosition = null;
+        render();
       }
     }
 
@@ -466,7 +559,14 @@ export default function GlobeJourney({
     canvas.addEventListener('contextrestored', restoreCanvas);
 
     function wait(ms: number) {
-      return new Promise((r) => setTimeout(r, ms));
+      return new Promise<void>((resolve) => {
+        resolveWait = resolve;
+        waitId = window.setTimeout(() => {
+          waitId = null;
+          resolveWait = null;
+          resolve();
+        }, ms);
+      });
     }
 
     function normalizeLongitudeDelta(from: number, to: number): number {
@@ -476,8 +576,9 @@ export default function GlobeJourney({
       return from + d;
     }
 
-    function rotateTo(lat: number, lon: number, dur: number): Promise<void> {
+    function rotateTo(lat: number, lon: number, dur: number, from?: Guess): Promise<void> {
       return new Promise((resolve) => {
+        resolveRotation = resolve;
         const start = projection.rotate() as [number, number, number];
 
         //  Fix longitude wrapping
@@ -486,25 +587,21 @@ export default function GlobeJourney({
         const end: [number, number, number] = [targetLambda, -lat, 0];
 
         const interp = interpolate(start, end);
+        const route = from ? geoInterpolate([from.longitude, from.latitude], [lon, lat]) : null;
         const t0 = now();
         const ease = easeCubicInOut;
 
-        if (rotationAnimRef.current) {
-          try {
-            rotationAnimRef.current.stop();
-          } catch {}
-        }
-
-        rotationAnimRef.current = timer(() => {
+        rotationAnimation = timer(() => {
           const t = Math.min(1, (now() - t0) / dur);
-          projection.rotate(interp(ease(t)));
+          const progress = ease(t);
+          projection.rotate(interp(progress));
+          sleighPosition = route ? route(progress) : [lon, lat];
           render();
 
           if (t === 1) {
-            try {
-              rotationAnimRef.current.stop();
-            } catch {}
-            rotationAnimRef.current = null;
+            rotationAnimation?.stop();
+            rotationAnimation = null;
+            resolveRotation = null;
             resolve();
           }
         });
@@ -853,17 +950,24 @@ export default function GlobeJourney({
 
     // Initialize
     const cleanupZoom = addZoom();
+    currentIndex.current = 0;
+    if (reducedMotion || completedRef.current) {
+      currentIndex.current = Math.max(0, guesses.length - 1);
+      guesses.forEach((guess) => { if (guess.code) visitedCountries.add(guess.code); });
+      const destination = correctCountry ?? guesses[guesses.length - 1];
+      if (destination) projection.rotate([-destination.longitude, -destination.latitude, 0]);
+    }
     render();
-    runJourney();
+    if (!reducedMotion && !completedRef.current && inView && tabVisible) void runJourney();
 
     //cleanup
     return () => {
-      // 🧹 stop any running rotation animation
-      if (rotationAnimRef.current) {
-        try {
-          rotationAnimRef.current.stop();
-        } catch {}
-      }
+      cancelled = true;
+      rotationAnimation?.stop();
+      resolveRotation?.();
+      if (waitId !== null) window.clearTimeout(waitId);
+      resolveWait?.();
+      if (rafId !== null) cancelAnimationFrame(rafId);
 
       // ✅ Properly remove zoom listeners
       if (cleanupZoom) cleanupZoom();
@@ -874,9 +978,9 @@ export default function GlobeJourney({
       document.removeEventListener('visibilitychange', restoreCanvas);
       canvas.removeEventListener('contextrestored', restoreCanvas);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     guesses,
+    correctCountry,
     canvasWidth,
     canvasHeight,
     dpr,
@@ -884,9 +988,20 @@ export default function GlobeJourney({
     rotateDuration,
     markerRadius,
     colorScheme,
+    landFill,
+    oceanFill,
+    lineColor,
+    glow,
+    inView,
+    tabVisible,
+    reducedMotion,
+    replay,
+    christmas,
   ]);
 
   return (
+    <Flex direction="column" align="center" gap="xs" w="100%">
+      <Text component="h3" fw={600}>{t('Your journey')}</Text>
     <div
       ref={containerRef}
       style={{
@@ -901,6 +1016,7 @@ export default function GlobeJourney({
     >
       <canvas
         ref={canvasRef}
+        aria-hidden="true"
         width={canvasWidth * dpr}
         height={canvasHeight * dpr}
         style={{
@@ -910,5 +1026,15 @@ export default function GlobeJourney({
         }}
       />
     </div>
+      {guesses.length > 0 && (
+        <Text size="sm">{t('Guesses')}: {new Intl.ListFormat(language, { style: 'long', type: 'conjunction' }).format(guesses.map((guess) => guess.name ?? guess.code ?? '').filter(Boolean))}</Text>
+      )}
+      {correctCountry && <Text size="sm">{t('Answer')}: {correctCountry.name}</Text>}
+      {!reducedMotion && guesses.length > 0 && (
+        <Button variant="light" onClick={() => { completedRef.current = false; setReplay((value) => value + 1); }}>
+          {t('Replay journey')}
+        </Button>
+      )}
+    </Flex>
   );
 }

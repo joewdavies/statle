@@ -1,5 +1,6 @@
-import { Flex, Text, useMantineColorScheme } from '@mantine/core';
-import { useEffect, useMemo, useState } from 'react';
+import { Flex, Text, useComputedColorScheme } from '@mantine/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from '@mantine/hooks';
 import './App.css';
 import { CorrectCountry } from './components/correct-country';
 import { StatClues } from './components/stats-list/stat-clues';
@@ -28,7 +29,7 @@ import { getDailyCountry } from "./helpers/getRandomCountry";
 import GlobeJourney from './components/globe/globe-journey';
 import GuessList from './components/guess-list/guess-list';
 import ConfettiExplosion from 'react-confetti-explosion';
-import { isChristmas } from './helpers/isChristmas';
+import { useChristmas } from './hooks/useChristmas';
 // import { CheatDetector } from "./components/cheat-detector";
 
 const todaysCountry = getDailyCountry();
@@ -37,8 +38,6 @@ const todayKey = todayKeyLocal();
 // Storage keys for today
 const TODAY_STATE_KEY = stateKeyFor(todayKey);
 const TODAY_FINISHED_KEY = finishedKeyFor(todayKey);
-
-const christmas = isChristmas();
 
 //  one-time cleanup of *exact* duplicates (same content; keep latest finishedAt)
 const sortByDateAscLocal = (a: GameResult, b: GameResult) =>
@@ -81,6 +80,7 @@ type PersistedRound = {
 
 function App() {
   const { t, language } = useLanguage();
+  const { christmas } = useChristmas();
 
   useEffect(() => {
     document.title = `Statle — ${t("Guess today's country!")}`;
@@ -114,7 +114,55 @@ function App() {
     if (finishedVal === 'lost') return GameStatus.Lost;
     return persisted?.gameStatus ?? GameStatus.Playing;
   });
-  const [endRevealDone, setEndRevealDone] = useState(false);
+  const [restoredFinished] = useState(() => gameStatus !== GameStatus.Playing);
+  const [endRevealDone, setEndRevealDone] = useState(restoredFinished);
+  const resultRef = useRef<HTMLElement>(null);
+  const userInterruptedReveal = useRef(false);
+  const resultScrollHandled = useRef(false);
+  const reducedMotion = useReducedMotion();
+
+  const journeyGuesses = useMemo(() => guesses.filter(Boolean).flatMap((guess) => {
+    const found = countries.find((item) => item.name === guess);
+    return found ? [{
+      code: found.code,
+      name: getCountryName(found, language),
+      latitude: found.latitude,
+      longitude: found.longitude,
+    }] : [];
+  }), [guesses, language]);
+  const journeyCountry = useMemo(
+    () => ({ ...country, name: getCountryName(country, language) }),
+    [country, language]
+  );
+
+  useEffect(() => {
+    if (restoredFinished || gameStatus === GameStatus.Playing || endRevealDone) return;
+    const interrupt = () => { userInterruptedReveal.current = true; };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) interrupt();
+    };
+    window.addEventListener('wheel', interrupt, { passive: true });
+    window.addEventListener('touchmove', interrupt, { passive: true });
+    window.addEventListener('pointerdown', interrupt, { passive: true });
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('wheel', interrupt);
+      window.removeEventListener('touchmove', interrupt);
+      window.removeEventListener('pointerdown', interrupt);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [gameStatus, endRevealDone, restoredFinished]);
+
+  useEffect(() => {
+    const result = resultRef.current;
+    if (!endRevealDone || restoredFinished || userInterruptedReveal.current || resultScrollHandled.current || !result) return;
+    resultScrollHandled.current = true;
+    const top = result.getBoundingClientRect().top;
+    const globe = result.querySelector('canvas')?.getBoundingClientRect();
+    if (top < 0 || (top > 16 && (top > window.innerHeight * 0.3 || (globe && globe.bottom > window.innerHeight)))) {
+      result.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  }, [endRevealDone, restoredFinished, reducedMotion]);
 
   // ==== Persist today's round to per-day key ====
   useEffect(() => {
@@ -187,15 +235,32 @@ useEffect(() => {
 
   // statistical data (static for now)
   const statsByCode = stats;
-  const { colorScheme } = useMantineColorScheme();
+  const colorScheme = useComputedColorScheme('light');
 
   return (
-    <Flex align="center" direction="column" gap={10}>
+    <Flex align="center" direction="column" gap={10} className={christmas ? 'christmas-mode' : undefined}>
       {/* {gameStatus === GameStatus.Playing && (<CheatDetector threshold={1200} />)} */}
 
       <Navbar />
       <Text>{t("Guess today's country!")}</Text>
+      <Text size="xs" c="dimmed">{t("New puzzle at local midnight")}</Text>
+      {christmas && <Text size="sm" className="christmas-greeting">{t('Happy holidays!')}</Text>}
 
+
+      {(gameStatus === GameStatus.Lost || gameStatus === GameStatus.Won) && endRevealDone && (
+        <section ref={resultRef} style={{ width: '100%', scrollMarginTop: '1rem', position: 'relative' }} aria-label={t('Game result')}>
+          <Text component="h2" fw={700} role="status">
+            {gameStatus === GameStatus.Won ? t('You won!') : t('Game over')}
+          </Text>
+          {gameStatus === GameStatus.Won && !reducedMotion && (
+            christmas
+              ? <div className="christmas-celebration" aria-hidden="true">{Array.from({ length: 7 }, (_, index) => <span key={index}>❄</span>)}</div>
+              : <ConfettiExplosion />
+          )}
+          <CorrectCountry country={country} gameStatus={gameStatus} />
+          <GlobeJourney guesses={journeyGuesses} correctCountry={journeyCountry} />
+        </section>
+      )}
 
       <StatClues
         country={country}
@@ -219,49 +284,6 @@ useEffect(() => {
         />
       )}
 
-   {/* Win */}
-{gameStatus === GameStatus.Won && endRevealDone && (
-  <>
-    <ConfettiExplosion />
-  </>
-)}
-
-{/* Loss OR Win (post-reveal content) */}
-{(gameStatus === GameStatus.Lost || gameStatus === GameStatus.Won) && endRevealDone && (
-  <>
-    <CorrectCountry
-      country={country}
-      gameStatus={gameStatus}
-      onPlayAgain={() => {}}
-    />
-
-    <Flex style={{ width: "100%", maxWidth: window.innerWidth }}>
-      <GlobeJourney
-        guesses={guesses
-          .filter(Boolean)
-          .map((g) => {
-            const found = countries.find((c) => c.name === g);
-            return found
-              ? {
-                  code: found.code,
-                  name: getCountryName(found, language),
-                  latitude: found.latitude,
-                  longitude: found.longitude,
-                }
-              : null;
-          })
-          .filter(Boolean) as Array<{
-            code?: string;
-            name?: string;
-            latitude: number;
-            longitude: number;
-          }>}
-        correctCountry={{ ...country, name: getCountryName(country, language) }}
-      />
-    </Flex>
-  </>
-)}
-
       {/* Guess list */}
       <GuessList
         guesses={guesses}
@@ -274,18 +296,16 @@ useEffect(() => {
         statsByCode={statsByCode}
       />
 
-      {/* snowfall */}
-      {christmas && colorScheme == 'dark' && < Snowfall
-        snowflakeCount={80}        // number of flakes
-        color={colorScheme === "dark" ? "#ffffffff" : "#3c4349ff"} // or "#cce6ff" for a softer look
-        radius={[0.5, 2.0]}        // size variation
-        style={{
-          position: 'absolute',
-          width: '100%',
-          height: '100dvh',
-          zIndex: 0,
-        }}
-      />}
+      {christmas && !reducedMotion && (
+        <div className="christmas-snow" aria-hidden="true">
+          <Snowfall
+            snowflakeCount={45}
+            color={colorScheme === 'dark' ? '#ffffffbb' : '#56789a99'}
+            radius={[0.5, 2]}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+          />
+        </div>
+      )}
     </Flex>
   );
 }

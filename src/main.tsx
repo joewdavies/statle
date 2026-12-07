@@ -11,15 +11,18 @@ import { dedupeStatleHistoryV1 } from "./services/migrations";
 dedupeStatleHistoryV1();
 
 import { LanguageProvider } from './hooks/useLanguage';
+import { ChristmasProvider } from './hooks/useChristmas';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <MantineProvider>
       <LanguageProvider>
-        <Notifications />
-        <main>
-          <App />
-        </main>
+        <ChristmasProvider>
+          <Notifications />
+          <main>
+            <App />
+          </main>
+        </ChristmasProvider>
       </LanguageProvider>
     </MantineProvider>
   </React.StrictMode>

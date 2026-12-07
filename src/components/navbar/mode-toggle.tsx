@@ -7,13 +7,13 @@ import {
 } from "@mantine/core";
 import { IconSun, IconSnowflake, IconMoon } from "@tabler/icons-react";
 import classes from "./mode-toggle.module.css";
-import { isChristmas } from "../../helpers/isChristmas";
+import { useChristmas } from "../../hooks/useChristmas";
 import { useLanguage } from "../../hooks/useLanguage";
 
 export function ModeToggle() {
   const { setColorScheme } = useMantineColorScheme();
   const { t } = useLanguage();
-  const christmas = isChristmas();
+  const { christmas } = useChristmas();
   const computedColorScheme = useComputedColorScheme("light", {
     getInitialValueInEffect: true,
   });

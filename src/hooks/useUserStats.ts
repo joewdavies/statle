@@ -45,5 +45,11 @@ export function useUserStats(maxGuesses: number) {
     window.dispatchEvent(new Event("statle:stats-updated")); // 👈 notify others
   }, [refresh]);
 
-  return { history, userStats, upsert, clear, refresh };
+  const replaceHistory = useCallback((games: GameResult[]) => {
+    UserStatsService.replaceHistory(games);
+    refresh();
+    window.dispatchEvent(new Event("statle:stats-updated"));
+  }, [refresh]);
+
+  return { history, userStats, upsert, clear, replaceHistory, refresh };
 }

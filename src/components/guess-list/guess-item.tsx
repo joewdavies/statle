@@ -4,10 +4,11 @@ import { convertDistance, getDistance } from 'geolib';
 import { countriesMap, Country, getCountryName } from '../../data/countries/countries';
 import { GuessRow } from './guess-row';
 import { useMantineColorScheme, Collapse, Box, Flex, Text, Group, UnstyledButton } from '@mantine/core';
-import { buildClues, clueIcons } from '../stats-list/stat-clues';
+import { buildClues, getClueIcons } from '../stats-list/stat-clues';
 import { useLanguage } from '../../hooks/useLanguage';
 import { GameStatus } from '../../constants';
 import { LandBorders } from '../stats-list/land-borders';
+import { useChristmas } from '../../hooks/useChristmas';
 
 export type GuessItemProps = {
   index: number;
@@ -38,14 +39,16 @@ export const GuessItem = ({
   const isEmpty = guess === '';
   const { colorScheme } = useMantineColorScheme();
   const { t, language } = useLanguage();
+  const { christmas } = useChristmas();
+  const clueIcons = getClueIcons(christmas);
   const [revealed, setRevealed] = useState(true);
   const [isExpanded, setIsExpanded] = useState(false);
 
   // reset when this becomes the active guess
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isNew) setRevealed(false);
-  }, [isNew]);
+    if (isNew && !endRevealDone) setRevealed(false);
+  }, [isNew, endRevealDone]);
 
 //proximity 
   const { proximity } = useMemo(() => {

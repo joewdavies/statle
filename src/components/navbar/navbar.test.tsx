@@ -5,14 +5,18 @@ import { MantineProvider } from '@mantine/core'
 import { createRef } from 'react'
 import { renderWithProviders } from '../../test/render'
 import { Navbar } from './navbar'
-import { Rules } from './rules'
+import { About } from './about'
 import { ModeToggle } from './mode-toggle'
 import { WorldMap } from './world-map'
 import { UserStatsService } from '../../services/userStats'
+import { UserStats } from './user-stats'
 import useFocusOnKey from '../../hooks/useFocusOnKey'
 import { LanguageProvider } from '../../hooks/useLanguage'
+import { ChristmasProvider } from '../../hooks/useChristmas'
 import { translations } from '../../i18n/translations'
 import { countries } from '../../data/countries/countries'
+import { dataset } from '../../data/stats/dataset'
+import { formatDistanceKm, getGuessFeedback } from '../../services/geo'
 
 describe('<Navbar /> language menu', () => {
   it('lists all four languages and marks the active one', async () => {
@@ -44,6 +48,59 @@ describe('<Navbar /> language menu', () => {
   })
 })
 
+describe('<Navbar /> accessible actions', () => {
+  it('centers the logo and exposes one combined help/about action', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Navbar />)
+
+    expect(screen.getByRole('button', { name: 'Help & About' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Open stats' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Rules' })).not.toBeInTheDocument()
+
+    const header = document.querySelector<HTMLElement>('.statle-navbar')
+    expect(header?.style.display).toBe('grid')
+    expect(header?.style.gridTemplateColumns).toBe('minmax(0, 1fr) auto minmax(0, 1fr)')
+
+    await user.click(screen.getByRole('button', { name: 'Help & About' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Help & About' })
+    expect(dialog).toHaveTextContent('How to play')
+    expect(dialog).toHaveTextContent('Data sources: World Bank, REST countries, Eurostat.')
+  })
+
+  it('localizes accessible icon labels', () => {
+    localStorage.setItem('statle-lang', 'fr')
+    renderWithProviders(<Navbar />)
+
+    expect(screen.getByRole('button', { name: 'Aide et à propos' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ouvrir les statistiques' })).toBeInTheDocument()
+  })
+})
+
+describe('<UserStats /> history reset', () => {
+  it('requires confirmation before deleting saved history', async () => {
+    UserStatsService.upsert(
+      UserStatsService.buildRecord({
+        countryCode: 'FR',
+        countryName: 'France',
+        result: 'won',
+        guesses: ['FR'],
+      })
+    )
+    const user = userEvent.setup()
+    renderWithProviders(<UserStats />)
+
+    await user.click(screen.getByRole('button', { name: 'Open stats' }))
+    expect(await screen.findByText('User Stats')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Reset' }))
+    expect(await screen.findByText(/permanently deletes your saved game history/i)).toBeInTheDocument()
+    expect(UserStatsService.getAll()).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Delete history' }))
+    expect(UserStatsService.getAll()).toEqual([])
+    expect(await screen.findByText('No games yet.')).toBeInTheDocument()
+  })
+})
+
 describe('<ModeToggle />', () => {
   afterEach(() => vi.useRealTimers())
 
@@ -52,7 +109,7 @@ describe('<ModeToggle />', () => {
     render(
       <MantineProvider defaultColorScheme="light">
         <LanguageProvider>
-          <ModeToggle />
+          <ChristmasProvider><ModeToggle /></ChristmasProvider>
         </LanguageProvider>
       </MantineProvider>
     )
@@ -70,12 +127,12 @@ describe('<ModeToggle />', () => {
   })
 })
 
-describe('<Rules />', () => {
+describe('<Help & About />', () => {
   it('is closed until the help button is pressed, then explains the game', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<Rules />)
-    expect(screen.queryByText('How to play')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button'))
+    renderWithProviders(<About />)
+    expect(screen.queryByRole('dialog', { name: 'Help & About' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Help & About' }))
     expect(await screen.findByText('How to play')).toBeInTheDocument()
     expect(screen.getByText('Guess the country in 6 guesses.')).toBeInTheDocument()
     expect(screen.getByText('Each guess must be a valid country or territory.')).toBeInTheDocument()
@@ -83,13 +140,16 @@ describe('<Rules />', () => {
 
   it('shows a worked example whose distances match the real geometry', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<Rules />)
-    await user.click(screen.getByRole('button'))
-    const dialog = await screen.findByRole('dialog')
+    renderWithProviders(<About />)
+    await user.click(screen.getByRole('button', { name: 'Help & About' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Help & About' })
     const text = dialog.textContent ?? ''
+    const feedback = getGuessFeedback(countries[142], countries[25], dataset)
     expect(text).toContain(countries[25].name)
     expect(text).toContain(countries[140].name)
     expect(text).toContain(countries[142].name)
+    expect(text).toContain(`${formatDistanceKm(feedback.distanceKm, 'en')}km away,`)
+    expect(text.match(new RegExp(`${Math.round(feedback.proximity)}%`, 'g'))).toHaveLength(2)
     const proximities = [...text.matchAll(/(\d+)\s*(?:%|% of proximity)/g)].map((m) => Number(m[1]))
     expect(proximities.length).toBeGreaterThan(0)
     for (const p of proximities) {
@@ -101,8 +161,8 @@ describe('<Rules />', () => {
   it('renders in another language', async () => {
     localStorage.setItem('statle-lang', 'fr')
     const user = userEvent.setup()
-    renderWithProviders(<Rules />)
-    await user.click(screen.getByRole('button'))
+    renderWithProviders(<About />)
+    await user.click(screen.getByRole('button', { name: 'Aide et à propos' }))
     expect(await screen.findByText(translations.fr['How to play'])).toBeInTheDocument()
   })
 })
@@ -129,7 +189,7 @@ describe('<WorldMap />', () => {
 
   it('draws the world without Antarctica', () => {
     rect(800, 400)
-    const { container } = render(<WorldMap />)
+    const { container } = render(<WorldMap correctCodes={[]} />)
     const items = fills(container)
     expect(items.length).toBeGreaterThan(150)
     expect(items.some((i) => /antarctica/i.test(i.title ?? ''))).toBe(false)
@@ -138,7 +198,7 @@ describe('<WorldMap />', () => {
 
   it('draws nothing while the container has no size', () => {
     rect(0, 0)
-    const { container } = render(<WorldMap />)
+    const { container } = render(<WorldMap correctCodes={[]} />)
     expect(container.querySelectorAll('path.country')).toHaveLength(0)
   })
 
@@ -152,11 +212,21 @@ describe('<WorldMap />', () => {
     }
     UserStatsService.upsert({ ...base, countryCode: 'FR', countryName: 'France', result: 'won' } as any)
     UserStatsService.upsert({ ...base, date: '2025-01-02', countryCode: 'DE', countryName: 'Germany', result: 'lost' } as any)
-    const { container } = render(<WorldMap />)
+    const { container } = render(<WorldMap correctCodes={['FR']} />)
     const items = fills(container)
     const green = items.filter((i) => i.fill === '#4caf50').map((i) => i.title)
     expect(green).toEqual(['France'])
     expect(items.find((i) => i.title === 'Germany')?.fill).toBe('#e0e0e0')
+  })
+
+  it('updates the map when wins change and recognizes Greece and the UK', () => {
+    rect(800, 400)
+    const { container, rerender } = render(<WorldMap correctCodes={[]} />)
+    rerender(<WorldMap correctCodes={['EL', 'GB']} />)
+    const items = fills(container)
+    expect(items.find((i) => i.title === 'Greece')?.fill).toBe('#4caf50')
+    expect(items.find((i) => i.title === 'United Kingdom')?.fill).toBe('#4caf50')
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 })
 

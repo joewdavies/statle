@@ -16,6 +16,64 @@
    width:auto;
 }
 
+.christmas-navbar {
+  position: relative;
+}
 
+.christmas-navbar::before {
+  content: '';
+  position: absolute;
+  top: -0.75rem;
+  left: 0;
+  right: 0;
+  height: 6px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 4px 3px, #d65b5b 2px, transparent 2.5px) 0 0 / 36px 6px repeat-x,
+    radial-gradient(circle at 16px 3px, #388a70 2px, transparent 2.5px) 0 0 / 36px 6px repeat-x,
+    radial-gradient(circle at 28px 3px, #d5a74a 2px, transparent 2.5px) 0 0 / 36px 6px repeat-x;
+}
 
+.christmas-mode > .mantine-Card-root {
+  border-color: light-dark(#b6d2c2, #386355);
+}
 
+.christmas-mode .christmas-greeting {
+  color: light-dark(#246c54, #91d4b8);
+}
+
+.christmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.christmas-celebration {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.christmas-celebration span {
+  position: absolute;
+  color: light-dark(#2677a0, #9bd6f0);
+  font-size: 1.1rem;
+  opacity: 0;
+  animation: festive-snowflake 1.8s ease-out forwards;
+}
+
+.christmas-celebration span:nth-child(1) { --x: -120px; --y: 45px; }
+.christmas-celebration span:nth-child(2) { --x: -85px; --y: 85px; }
+.christmas-celebration span:nth-child(3) { --x: -45px; --y: 40px; }
+.christmas-celebration span:nth-child(4) { --x: 0px; --y: 90px; }
+.christmas-celebration span:nth-child(5) { --x: 45px; --y: 40px; }
+.christmas-celebration span:nth-child(6) { --x: 85px; --y: 85px; }
+.christmas-celebration span:nth-child(7) { --x: 120px; --y: 45px; }
+
+@keyframes festive-snowflake {
+  0% { opacity: 1; transform: translate(-50%, 0) scale(0.5); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), var(--y)) scale(1); }
+}

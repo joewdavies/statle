@@ -116,6 +116,7 @@ describe('<ShareResult /> text', () => {
     UserStatsService.upsert(
       UserStatsService.buildRecord({ countryCode: 'ES', countryName: 'Spain', result: 'won', guesses: ['Spain'], date: '2025-06-02' })
     )
+    vi.setSystemTime(new Date(2025, 5, 2, 12))
     const lines = (await openFallbackText()).split('\n')
     expect(lines[1]).toBe('🔥 Current Win Streak: 2')
   })
