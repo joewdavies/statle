@@ -1,0 +1,15 @@
+import type { GameConfig } from '@joewdavies/minigame-kit';
+import { MAX_GUESSES } from './constants';
+
+export const game: GameConfig = {
+  id: 'statle',
+  name: 'Statle',
+  maxGuesses: MAX_GUESSES,
+  url: 'https://joewdavies.github.io/statle',
+  repoUrl: 'https://github.com/joewdavies/statle',
+  logo: {
+    light: './img/statle-icon.png',
+    dark: './img/statle-icon-darkmode.png',
+    santaHat: './img/santa-hat.png',
+  },
+};

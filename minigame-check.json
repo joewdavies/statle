@@ -1,0 +1,12 @@
+{
+  "emoji": [
+    "src/components/globe/globe-journey.tsx",
+    "src/components/stats-list/stat-clues.tsx",
+    "src/i18n/translations.ts",
+    "src/services/migrations.ts"
+  ],
+  "tokens": [
+    "src/components/globe/globe-journey.tsx",
+    "src/components/stats-list/stat-clues.tsx"
+  ]
+}

@@ -1,0 +1,40 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # With no screenshots for Linux yet, record them instead of comparing.
+      - name: Visual tests
+        run: |
+          if [ -d tests/visual/__screenshots__/linux ]; then
+            npx playwright test
+          else
+            npx playwright test --update-snapshots
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: |
+            tests/visual/__screenshots__/linux
+            test-results
+          if-no-files-found: ignore

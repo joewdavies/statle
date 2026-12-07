@@ -1,7 +1,3 @@
-export const MAX_GUESSES: number = 6;
+export { GameStatus } from '@joewdavies/minigame-kit';
 
-export enum GameStatus {
-  Won = "won",
-  Lost = "lost",
-  Playing = "playing",
-}
+export const MAX_GUESSES: number = 6;
