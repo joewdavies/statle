@@ -126,7 +126,6 @@ export const translations: Record<Language, Record<string, string>> = {
 
     // Navbar / Buttons
     "Rules": "Reglas",
-    "User Stats": "Tus estadísticas",
     "Share": "Compartir",
     "Play Again": "Jugar de nuevo",
 
@@ -288,7 +287,6 @@ export const translations: Record<Language, Record<string, string>> = {
     "can be found here.": "est disponible ici.",
     "This site uses GoatCounter, a privacy-friendly analytics tool. It does not use cookies or collect personal data. It only collects anonymised usage statistics to understand overall traffic patterns.": "Ce site utilise GoatCounter, un outil d’analyse respectueux de la vie privée. Il n’utilise pas de cookies et ne collecte aucune donnée personnelle, uniquement des statistiques anonymisées sur la fréquentation.",
     "Rules": "Règles",
-    "User Stats": "Statistiques",
     "Share": "Partager",
     "Play Again": "Rejouer",
     "Guess (noun)": "Essai",
@@ -446,7 +444,6 @@ export const translations: Record<Language, Record<string, string>> = {
     "can be found here.": "ist hier zu finden.",
     "This site uses GoatCounter, a privacy-friendly analytics tool. It does not use cookies or collect personal data. It only collects anonymised usage statistics to understand overall traffic patterns.": "Diese Website verwendet GoatCounter, ein datenschutzfreundliches Analysetool. Es nutzt keine Cookies und erhebt keine personenbezogenen Daten, sondern nur anonyme Nutzungsstatistiken zur Erkennung allgemeiner Besuchsmuster.",
     "Rules": "Regeln",
-    "User Stats": "Spielstatistik",
     "Share": "Teilen",
     "Play Again": "Nochmal spielen",
     "Guess (noun)": "Tipp",

@@ -22,7 +22,7 @@ async function openStats() {
   const user = userEvent.setup()
   renderWithProviders(<UserStats />)
   await user.click(screen.getByRole('button', { name: 'Open stats' }))
-  const dialog = await screen.findByRole('dialog', { name: 'User Stats' })
+  const dialog = await screen.findByRole('dialog', { name: 'Statistics' })
   return { user, dialog }
 }
 
