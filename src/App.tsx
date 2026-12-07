@@ -99,10 +99,10 @@ function App() {
   const statsByCode = stats;
 
   return (
-    <GameLayout header={<Navbar />} prompt={t("Guess today's country!")}>
+    <GameLayout header={<Navbar />} prompt={t("Guess today's country!")} playing={!over}>
       {over && endRevealDone && (
         <GameResultSection ref={resultRef} gameStatus={gameStatus}>
-          <CorrectCountry country={country} gameStatus={gameStatus} />
+          <CorrectCountry country={country} gameStatus={gameStatus} guessCount={guessCount} />
           <GlobeJourney guesses={journeyGuesses} correctCountry={journeyCountry} />
         </GameResultSection>
       )}

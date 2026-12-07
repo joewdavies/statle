@@ -7,9 +7,10 @@ import { ShareResult } from './share-result';
 type CorrectCountryProps = {
   country: Country;
   gameStatus: GameStatus;
+  guessCount: number;
 };
 
-export function CorrectCountry({ country, gameStatus }: CorrectCountryProps) {
+export function CorrectCountry({ country, gameStatus, guessCount }: CorrectCountryProps) {
   const { language } = useLanguage();
 
   return (
@@ -20,6 +21,7 @@ export function CorrectCountry({ country, gameStatus }: CorrectCountryProps) {
         label: getCountryName(country, language),
       }}
       gameStatus={gameStatus}
+      guessCount={guessCount}
       share={<ShareResult />}
     />
   );

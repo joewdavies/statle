@@ -1,4 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
+import {
+  expectWithoutScrolling,
+  SMALL_PHONE,
+} from '@joewdavies/minigame-kit/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // Every screen and state of the game, on fixed days.
@@ -43,7 +47,8 @@ async function open(page: Page, theme: string, setup: Setup = {}) {
     [theme, setup.history ? JSON.stringify({ v: 1, items: HISTORY }) : ''],
   );
   await page.goto('./');
-  await page.getByRole('combobox', { name: 'Country' }).waitFor();
+  // Named in the player's language, so find it by role alone.
+  await page.getByRole('combobox').waitFor();
 }
 
 const shot = async (page: Page, name: string, fullPage = true) => {
@@ -221,6 +226,45 @@ for (const theme of ['light', 'dark']) {
     await guess(page, ANSWER);
     await page.getByRole('button', { name: 'Share result' }).waitFor();
     await check();
+  });
+}
+
+// DESIGN.md: on a 360x640 screen, play needs the clues and the input without
+// scrolling, and the end needs the result and Share. German is the longest.
+for (const language of ['en', 'de']) {
+  test(`${language}: everything needed fits a small phone`, async ({ page }) => {
+    await page.setViewportSize(SMALL_PHONE);
+    await page.addInitScript(
+      (value) => localStorage.setItem('statle-lang', value),
+      language,
+    );
+    await open(page, 'light');
+    // The names of the buttons and the input are translated.
+    const input = page.getByRole('combobox');
+    const clues = page.locator('.mantine-Card-root').first();
+    await expectWithoutScrolling(page, clues, input);
+
+    const send = async (name: string, rows: number) => {
+      await input.fill(name);
+      await input.press('Enter');
+      await expect(page.locator('.guess-row')).toHaveCount(rows);
+    };
+    const names =
+      language === 'en'
+        ? ['Chad', 'Peru', 'Nepal', 'Cuba', 'Fiji']
+        : ['Tschad', 'Peru', 'Nepal', 'Kuba', 'Fidschi'];
+    for (const [i, name] of names.entries()) await send(name, i + 1);
+    // The fullest the clue card gets while playing.
+    await expectWithoutScrolling(page, clues, input);
+
+    await send(language === 'en' ? ANSWER : 'Belarus', 6);
+    const result = page.locator('section[aria-label]');
+    await result.waitFor();
+    await expectWithoutScrolling(
+      page,
+      result.getByRole('heading', { level: 2 }),
+      result.getByRole('button').first(),
+    );
   });
 }
 
