@@ -1001,7 +1001,7 @@ export default function GlobeJourney({
 
   return (
     <Flex direction="column" align="center" gap="xs" w="100%">
-      <Text component="h3" fw={600}>{t('Your journey')}</Text>
+      <Text component="h3" size="sm" fw={500} style={{ opacity: 0.8 }}>{t('Your journey')}</Text>
     <div
       ref={containerRef}
       style={{

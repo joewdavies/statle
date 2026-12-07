@@ -16,24 +16,6 @@
    width:auto;
 }
 
-.christmas-navbar {
-  position: relative;
-}
-
-.christmas-navbar::before {
-  content: '';
-  position: absolute;
-  top: -0.75rem;
-  left: 0;
-  right: 0;
-  height: 6px;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 4px 3px, #d65b5b 2px, transparent 2.5px) 0 0 / 36px 6px repeat-x,
-    radial-gradient(circle at 16px 3px, #388a70 2px, transparent 2.5px) 0 0 / 36px 6px repeat-x,
-    radial-gradient(circle at 28px 3px, #d5a74a 2px, transparent 2.5px) 0 0 / 36px 6px repeat-x;
-}
-
 .christmas-mode > .mantine-Card-root {
   border-color: light-dark(#b6d2c2, #386355);
 }

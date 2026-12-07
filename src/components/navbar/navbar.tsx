@@ -5,11 +5,9 @@ import { ModeToggle } from "./mode-toggle";
 import { UserStats } from "./user-stats";
 import { About } from "./about";
 import { useLanguage } from "../../hooks/useLanguage";
-import { useChristmas } from "../../hooks/useChristmas";
 
 export function Navbar() {
   const { language, setLanguage, t } = useLanguage();
-  const { christmas } = useChristmas();
   const languages = [
     { code: 'en', label: 'English' },
     { code: 'es', label: 'Español' },
@@ -20,7 +18,7 @@ export function Navbar() {
   return (
     <Box
       w="100%"
-      className={christmas ? "statle-navbar christmas-navbar" : "statle-navbar"}
+      className="statle-navbar"
       style={{
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
