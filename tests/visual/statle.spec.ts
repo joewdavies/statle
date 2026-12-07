@@ -45,11 +45,11 @@ async function open(page: Page, theme: string, setup: Setup = {}) {
   await page.getByRole('textbox', { name: 'Country' }).waitFor();
 }
 
-const shot = async (page: Page, name: string) => {
+const shot = async (page: Page, name: string, fullPage = true) => {
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${name}.png`, {
-    fullPage: true,
+    fullPage,
     stylePath: new URL('./screenshot.css', import.meta.url).pathname.slice(
       process.platform === 'win32' ? 1 : 0,
     ),
@@ -143,7 +143,8 @@ for (const theme of ['light', 'dark']) {
       await page.getByRole('button', { name: 'Guess', exact: true }).click();
       await page.getByText('Already guessed').waitFor();
       await settle(page);
-      await shot(page, `${theme}-toast`);
+      // What the screen shows: the toast sits at its bottom.
+      await shot(page, `${theme}-toast`, false);
     });
 
     test('win and share', async ({ page }) => {
@@ -157,8 +158,10 @@ for (const theme of ['light', 'dark']) {
       await guess(page, wrong[0]!);
       await guess(page, answer);
       await page.getByRole('button', { name: 'Share result' }).waitFor();
+      // A win is not a toast, but it is still said.
+      await expect(page.getByTestId('announcer')).toHaveText('You won!');
       await settle(page);
-      await dismissToasts(page);
+      await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
       await shot(page, `${theme}-won`);
       await page.getByRole('button', { name: 'Share result' }).click();
       await settle(page);

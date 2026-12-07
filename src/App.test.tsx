@@ -210,7 +210,8 @@ describe('<App /> daily game', () => {
     expect(screen.getByRole('region', { name: 'Game result' }).compareDocumentPosition(screen.getByText('Factsheet')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1))
     expect(screen.getByTestId('confetti')).toBeInTheDocument()
-    expect(notifications.show).toHaveBeenCalledWith(expect.objectContaining({ color: 'green', message: 'Nice job!' }))
+    // The row's reveal and this screen are the feedback: no toast.
+    expect(notifications.show).not.toHaveBeenCalled()
   }, 15000)
 
   it('does not scroll a restored result or interrupt a user scrolling during the reveal', async () => {
