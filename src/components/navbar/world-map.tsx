@@ -1,1 +1,1 @@
-export { WorldMap } from '@joewdavies/minigame-kit';
+export { WorldMap } from '@joewdavies/minigame-kit/world-map';

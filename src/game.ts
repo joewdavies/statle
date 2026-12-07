@@ -5,6 +5,8 @@ export const game: GameConfig = {
   id: 'statle',
   name: 'Statle',
   maxGuesses: MAX_GUESSES,
+  // The first daily puzzle was #1.
+  firstPuzzle: '2025-11-03',
   url: 'https://joewdavies.github.io/statle',
   repoUrl: 'https://github.com/joewdavies/statle',
   logo: {

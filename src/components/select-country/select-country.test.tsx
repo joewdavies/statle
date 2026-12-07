@@ -41,7 +41,7 @@ function setup(initial?: Partial<Snapshot>) {
   const show = vi.spyOn(notifications, 'show').mockImplementation(() => 'id')
   const user = userEvent.setup()
   renderWithProviders(<Harness snapshot={snapshot} initial={initial} />)
-  const input = screen.getByRole('textbox')
+  const input = screen.getByRole('combobox')
   const guessButton = screen.getByRole('button', { name: 'Guess' })
   return { snapshot, show, user, input, guessButton }
 }
@@ -167,7 +167,7 @@ describe('<SelectCountry /> guess submission', () => {
     vi.spyOn(notifications, 'show').mockImplementation(() => 'id')
     const user = userEvent.setup()
     renderWithProviders(<Harness snapshot={snapshot} />)
-    const input = screen.getByRole('textbox')
+    const input = screen.getByRole('combobox')
     await user.type(input, 'allemag')
     expect(await screen.findByRole('option', { name: 'Allemagne' })).toBeInTheDocument()
     await user.clear(input)

@@ -10,7 +10,7 @@ import { feature } from 'topojson-client';
 import worldTopoJSON from '../../data/world-topo.json';
 // @ts-expect-error versor ships no type declarations
 import versor from 'versor';
-import { Button, Flex, Text, useMantineColorScheme } from '@mantine/core';
+import { Button, Flex, Text, useComputedColorScheme } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
 import { Country } from '../../data/countries/countries';
 import { select, pointers } from 'd3-selection';
@@ -59,7 +59,10 @@ export default function GlobeJourney({
     dpr: typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1,
   }));
   const { width: canvasWidth, height: canvasHeight, dpr } = canvasSize;
-  const { colorScheme } = useMantineColorScheme();
+  // "auto" until the player picks, so ask for the scheme in use.
+  const colorScheme = useComputedColorScheme('light', {
+    getInitialValueInEffect: false,
+  });
 
   const landFill = colorScheme === 'dark' ? '#3a3a3a' : '#f2f2f2';
   const oceanFill = colorScheme === 'dark' ? '#5b7996ff' : '#b4e1e9';
