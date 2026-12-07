@@ -1,3 +1,8 @@
+import AxeBuilder from '@axe-core/playwright';
+import {
+  expectWithoutScrolling,
+  SMALL_PHONE,
+} from '@joewdavies/minigame-kit/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // Every screen and state of the game, on fixed days.
@@ -42,7 +47,8 @@ async function open(page: Page, theme: string, setup: Setup = {}) {
     [theme, setup.history ? JSON.stringify({ v: 1, items: HISTORY }) : ''],
   );
   await page.goto('./');
-  await page.getByRole('textbox', { name: 'Country' }).waitFor();
+  // Named in the player's language, so find it by role alone.
+  await page.getByRole('combobox').waitFor();
 }
 
 const shot = async (page: Page, name: string, fullPage = true) => {
@@ -61,7 +67,7 @@ const made = new WeakMap<Page, number>();
 async function guess(page: Page, name: string) {
   const count = (made.get(page) ?? 0) + 1;
   made.set(page, count);
-  const input = page.getByRole('textbox', { name: 'Country' });
+  const input = page.getByRole('combobox', { name: 'Country' });
   await input.fill(name);
   await input.press('Escape');
   await page.getByRole('button', { name: 'Guess', exact: true }).click();
@@ -114,6 +120,8 @@ for (const theme of ['light', 'dark']) {
     test('stats with history', async ({ page }) => {
       await open(page, theme, { history: true });
       await page.getByRole('button', { name: 'Open stats' }).click();
+      // The world map loads when first looked at.
+      await page.locator('path.country').first().waitFor();
       await settle(page);
       await shot(page, `${theme}-stats`);
       await page.getByRole('button', { name: 'Reset' }).click();
@@ -123,7 +131,7 @@ for (const theme of ['light', 'dark']) {
 
     test('suggestions and mid-game', async ({ page }) => {
       await open(page, theme);
-      await page.getByRole('textbox', { name: 'Country' }).fill('ger');
+      await page.getByRole('combobox', { name: 'Country' }).fill('ger');
       await settle(page);
       await shot(page, `${theme}-suggestions`);
       await guess(page, wrong[0]!);
@@ -138,8 +146,8 @@ for (const theme of ['light', 'dark']) {
     test('toasts', async ({ page }) => {
       await open(page, theme);
       await guess(page, wrong[0]!);
-      await page.getByRole('textbox', { name: 'Country' }).fill(wrong[0]!);
-      await page.getByRole('textbox', { name: 'Country' }).press('Escape');
+      await page.getByRole('combobox', { name: 'Country' }).fill(wrong[0]!);
+      await page.getByRole('combobox', { name: 'Country' }).press('Escape');
       await page.getByRole('button', { name: 'Guess', exact: true }).click();
       await page.getByText('Already guessed').waitFor();
       await settle(page);
@@ -159,7 +167,7 @@ for (const theme of ['light', 'dark']) {
       await guess(page, answer);
       await page.getByRole('button', { name: 'Share result' }).waitFor();
       // A win is not a toast, but it is still said.
-      await expect(page.getByTestId('announcer')).toHaveText('You won!');
+      await expect(page.getByTestId('announcer')).toContainText('You won!');
       await settle(page);
       await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
       await shot(page, `${theme}-won`);
@@ -182,6 +190,81 @@ for (const theme of ['light', 'dark']) {
       await settle(page);
       await shot(page, `${theme}-christmas`);
     });
+  });
+}
+
+const violations = async (page: Page) =>
+  (
+    await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze()
+  ).violations.flatMap((v) =>
+    v.nodes.map((n) => `${v.id}: ${n.target.join(' ')} ${n.failureSummary}`),
+  );
+
+for (const theme of ['light', 'dark']) {
+  test(`${theme}: passes an accessibility check`, async ({ page }) => {
+    await open(page, theme, { history: true });
+    const check = async () => {
+      await settle(page);
+      expect(await violations(page)).toEqual([]);
+    };
+    await check();
+    for (const button of ['Help & About', 'Open stats']) {
+      await page.getByRole('button', { name: button }).click();
+      await check();
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    }
+    await page.getByRole('combobox', { name: 'Country' }).fill('ger');
+    await check();
+    await guess(page, wrongFor(ANSWER)[0]!);
+    await page.locator('.guess-row').first().click();
+    await check();
+    await guess(page, ANSWER);
+    await page.getByRole('button', { name: 'Share result' }).waitFor();
+    await check();
+  });
+}
+
+// DESIGN.md: on a 360x640 screen, play needs the clues and the input without
+// scrolling, and the end needs the result and Share. German is the longest.
+for (const language of ['en', 'de']) {
+  test(`${language}: everything needed fits a small phone`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(SMALL_PHONE);
+    await page.addInitScript(
+      (value) => localStorage.setItem('statle-lang', value),
+      language,
+    );
+    await open(page, 'light');
+    // The names of the buttons and the input are translated.
+    const input = page.getByRole('combobox');
+    const clues = page.locator('.mantine-Card-root').first();
+    await expectWithoutScrolling(page, clues, input);
+
+    const send = async (name: string, rows: number) => {
+      await input.fill(name);
+      await input.press('Enter');
+      await expect(page.locator('.guess-row')).toHaveCount(rows);
+    };
+    const names =
+      language === 'en'
+        ? ['Chad', 'Peru', 'Nepal', 'Cuba', 'Fiji']
+        : ['Tschad', 'Peru', 'Nepal', 'Kuba', 'Fidschi'];
+    for (const [i, name] of names.entries()) await send(name, i + 1);
+    // The fullest the clue card gets while playing.
+    await expectWithoutScrolling(page, clues, input);
+
+    await send(language === 'en' ? ANSWER : 'Belarus', 6);
+    const result = page.locator('section[aria-label]');
+    await result.waitFor();
+    await expectWithoutScrolling(
+      page,
+      result.getByRole('heading', { level: 2 }),
+      result.getByRole('button').first(),
+    );
   });
 }
 

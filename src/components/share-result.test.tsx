@@ -7,12 +7,12 @@ import { UserStatsService } from '../services/userStats'
 import { directionMap } from '../services/geo'
 import { renderWithProviders } from '../test/render'
 
-const FIXED = new Date(2025, 5, 1, 12)
+const FIXED = new Date(2026, 5, 1, 12)
 const ARROWS = Object.values(directionMap)
 
 function seed(result: 'won' | 'lost', guesses: string[], countryName = 'France', countryCode = 'FR') {
   UserStatsService.upsert(
-    UserStatsService.buildRecord({ countryCode, countryName, result, guesses, date: '2025-06-01' })
+    UserStatsService.buildRecord({ countryCode, countryName, result, guesses, date: '2026-06-01' })
   )
 }
 
@@ -57,7 +57,7 @@ describe('<ShareResult /> text', () => {
   it('formats a win with a celebration on the last row', async () => {
     seed('won', ['Germany', 'France'])
     const lines = (await openFallbackText()).split('\n')
-    expect(lines[0]).toBe('Statle (6/1/2025) 2/6 (100%)')
+    expect(lines[0]).toBe('Statle #211 2/6 (100%)')
     expect(lines[1]).toBe('🔥 Current Win Streak: 1')
     expect(lines[2]).toMatch(/^(🟩|⬜){5}/)
     expect(ARROWS.some((a) => lines[2].endsWith(a))).toBe(true)
@@ -70,7 +70,7 @@ describe('<ShareResult /> text', () => {
   it('formats a loss with one row per guess and the best proximity', async () => {
     seed('lost', ['Australia', 'New Zealand', 'Japan', 'Brazil', 'Canada', 'Chile'])
     const lines = (await openFallbackText()).split('\n')
-    expect(lines[0]).toMatch(/^Statle \(6\/1\/2025\) 6\/6 \((\d+)%\)$/)
+    expect(lines[0]).toMatch(/^Statle #211 6\/6 \((\d+)%\)$/)
     const pct = Number(lines[0].match(/\((\d+)%\)/)![1])
     expect(pct).toBeGreaterThan(0)
     expect(pct).toBeLessThan(100)
@@ -106,7 +106,7 @@ describe('<ShareResult /> text', () => {
 
   it('still produces a valid message when nothing has been played', async () => {
     const lines = (await openFallbackText()).split('\n')
-    expect(lines[0]).toBe('Statle (6/1/2025) 6/6 (0%)')
+    expect(lines[0]).toBe('Statle #211 6/6 (0%)')
     expect(lines[1]).toBe('🔥 Current Win Streak: 0')
     expect(lines[lines.length - 1]).toBe('https://joewdavies.github.io/statle')
   })
@@ -114,9 +114,9 @@ describe('<ShareResult /> text', () => {
   it('counts the current win streak', async () => {
     seed('won', ['France'])
     UserStatsService.upsert(
-      UserStatsService.buildRecord({ countryCode: 'ES', countryName: 'Spain', result: 'won', guesses: ['Spain'], date: '2025-06-02' })
+      UserStatsService.buildRecord({ countryCode: 'ES', countryName: 'Spain', result: 'won', guesses: ['Spain'], date: '2026-06-02' })
     )
-    vi.setSystemTime(new Date(2025, 5, 2, 12))
+    vi.setSystemTime(new Date(2026, 5, 2, 12))
     const lines = (await openFallbackText()).split('\n')
     expect(lines[1]).toBe('🔥 Current Win Streak: 2')
   })
@@ -133,7 +133,7 @@ describe('<ShareResult /> delivery', () => {
     renderWithProviders(<ShareResult />)
     await user.click(screen.getByRole('button', { name: /Share result/ }))
     expect(share).toHaveBeenCalledTimes(1)
-    expect(share.mock.calls[0][0].text).toContain('Statle (6/1/2025)')
+    expect(share.mock.calls[0][0].text).toContain('Statle #211 ')
     expect(writeText).not.toHaveBeenCalled()
   })
 

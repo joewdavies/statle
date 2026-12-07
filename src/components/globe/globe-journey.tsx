@@ -10,7 +10,7 @@ import { feature } from 'topojson-client';
 import worldTopoJSON from '../../data/world-topo.json';
 // @ts-expect-error versor ships no type declarations
 import versor from 'versor';
-import { Button, Flex, Text, useMantineColorScheme } from '@mantine/core';
+import { Button, Flex, Text, useComputedColorScheme } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
 import { Country } from '../../data/countries/countries';
 import { select, pointers } from 'd3-selection';
@@ -59,7 +59,10 @@ export default function GlobeJourney({
     dpr: typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1,
   }));
   const { width: canvasWidth, height: canvasHeight, dpr } = canvasSize;
-  const { colorScheme } = useMantineColorScheme();
+  // "auto" until the player picks, so ask for the scheme in use.
+  const colorScheme = useComputedColorScheme('light', {
+    getInitialValueInEffect: false,
+  });
 
   const landFill = colorScheme === 'dark' ? '#3a3a3a' : '#f2f2f2';
   const oceanFill = colorScheme === 'dark' ? '#5b7996ff' : '#b4e1e9';
@@ -159,7 +162,7 @@ export default function GlobeJourney({
     // context.imageSmoothingQuality = "high";
 
     const projection = geoOrthographic()
-      .scale(Math.min(renderWidth, renderHeight) / 2.5)
+      .scale(Math.min(renderWidth, renderHeight) / 2.05)
       .translate([renderWidth / 2, renderHeight / 2])
       .clipAngle(90)
       .precision(0.5);
@@ -1001,6 +1004,9 @@ export default function GlobeJourney({
 
   return (
     <Flex direction="column" align="center" gap="xs" w="100%" mt="xs">
+      <Text component="h3" size="sm" fw={500} m={0}>
+        {t('Your journey')}
+      </Text>
     <div
       ref={containerRef}
       style={{
@@ -1014,22 +1020,6 @@ export default function GlobeJourney({
         touchAction: 'auto',
       }}
     >
-      <Text
-        component="h3"
-        size="sm"
-        fw={500}
-        style={{
-          position: 'absolute',
-          top: `max(0px, calc(${(canvasHeight - Math.min(canvasWidth, canvasHeight) * 0.8) / 2}px - 1.65rem))`,
-          left: 0,
-          right: 0,
-          textAlign: 'center',
-          opacity: 0.8,
-          pointerEvents: 'none',
-        }}
-      >
-        {t('Your journey')}
-      </Text>
       <canvas
         ref={canvasRef}
         aria-hidden="true"
@@ -1047,7 +1037,7 @@ export default function GlobeJourney({
       )}
       {correctCountry && <Text size="sm">{t('Answer')}: {correctCountry.name}</Text>}
       {!reducedMotion && guesses.length > 0 && (
-        <Button variant="light" onClick={() => { completedRef.current = false; setReplay((value) => value + 1); }}>
+        <Button fullWidth variant="light" onClick={() => { completedRef.current = false; setReplay((value) => value + 1); }}>
           {t('Replay journey')}
         </Button>
       )}

@@ -90,7 +90,7 @@ describe('<UserStats /> history reset', () => {
     renderWithProviders(<UserStats />)
 
     await user.click(screen.getByRole('button', { name: 'Open stats' }))
-    expect(await screen.findByText('User Stats')).toBeInTheDocument()
+    expect(await screen.findByText('Statistics')).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Reset' }))
     expect(await screen.findByText(/permanently deletes your saved game history/i)).toBeInTheDocument()
     expect(UserStatsService.getAll()).toHaveLength(1)

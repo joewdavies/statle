@@ -38,7 +38,7 @@ const history = () => JSON.parse(localStorage.getItem('statleHistory.v1') ?? '{"
 const persisted = () => JSON.parse(localStorage.getItem(STATE_KEY) ?? 'null')
 
 async function guess(user: ReturnType<typeof userEvent.setup>, name: string) {
-  const input = screen.getByRole('textbox')
+  const input = screen.getByRole('combobox')
   await user.clear(input)
   await user.click(input)
   await user.paste(name)
@@ -76,7 +76,7 @@ describe('<App /> daily game', () => {
   it('starts a fresh round with a single clue and a search box', async () => {
     await loadApp()
     expect(screen.getByText("Guess today's country!", { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
     expect(screen.getByText('1 / 6')).toBeInTheDocument()
     expect(document.title).toContain("Guess today's country!")
   })
@@ -107,7 +107,7 @@ describe('<App /> daily game', () => {
 
     expect(localStorage.getItem(FINISHED_KEY)).toBe('won')
     expect(persisted()).toMatchObject({ guessCount: 2, gameStatus: 'won' })
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     const items = history()
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({
@@ -125,7 +125,7 @@ describe('<App /> daily game', () => {
     for (let i = 0; i < MAX_GUESSES; i++) await guess(user, wrong[i])
 
     expect(localStorage.getItem(FINISHED_KEY)).toBe('lost')
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     const items = history()
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({ countryCode: target.code, result: 'lost', guessCount: MAX_GUESSES })
@@ -155,7 +155,7 @@ describe('<App /> daily game', () => {
 
     await loadApp()
     expect(screen.getByText('3 / 6')).toBeInTheDocument()
-    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
     expect(persisted().guessCount).toBe(2)
   })
 
@@ -166,7 +166,7 @@ describe('<App /> daily game', () => {
     first.unmount()
 
     await loadApp()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(localStorage.getItem(FINISHED_KEY)).toBe('won')
   })
 
@@ -179,13 +179,13 @@ describe('<App /> daily game', () => {
     localStorage.removeItem(STATE_KEY)
 
     await loadApp()
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
   it('ignores corrupted saved state instead of crashing', async () => {
     localStorage.setItem(STATE_KEY, '{not json')
     await loadApp()
-    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
     expect(screen.getByText('1 / 6')).toBeInTheDocument()
   })
 
@@ -197,7 +197,7 @@ describe('<App /> daily game', () => {
 
     vi.setSystemTime(new Date(2025, 5, 2, 9))
     await loadApp()
-    expect(screen.getByRole('textbox')).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
     expect(screen.getByText('1 / 6')).toBeInTheDocument()
   })
 
@@ -233,7 +233,7 @@ describe('<App /> daily game', () => {
     vi.setSystemTime(new Date(2025, 11, 25, 12))
     const user = userEvent.setup()
     const first = await loadApp()
-    expect(screen.getByText('Happy holidays!')).toBeVisible()
+    expect(document.querySelector('.christmas-mode')).toBeInTheDocument()
     expect(screen.getByTestId('snowfall')).toHaveAttribute('data-color', '#56789a99')
     expect(first.container.querySelector('img[src="./img/santa-hat.png"]')).toBeInTheDocument()
     expect(first.container.querySelector('.tabler-icon-snowman')).toBeInTheDocument()
@@ -242,18 +242,18 @@ describe('<App /> daily game', () => {
     await user.click(screen.getByRole('button', { name: 'Help & About' }))
     await user.click(await screen.findByRole('switch', { name: /^Christmas decorations/ }))
     expect(localStorage.getItem('statle:christmas-decorations')).toBe('off')
-    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    expect(document.querySelector('.christmas-mode')).not.toBeInTheDocument()
     expect(screen.queryByTestId('snowfall')).not.toBeInTheDocument()
     expect(first.container.querySelector('img[src="./img/santa-hat.png"]')).not.toBeInTheDocument()
     expect(first.container.querySelector('.tabler-icon-snowman')).not.toBeInTheDocument()
     first.unmount()
 
     await loadApp()
-    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    expect(document.querySelector('.christmas-mode')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Help & About' }))
     expect(await screen.findByRole('switch', { name: /^Christmas decorations/ })).not.toBeChecked()
     await user.click(await screen.findByRole('switch', { name: /^Christmas decorations/ }))
-    expect(screen.getByText('Happy holidays!')).toBeVisible()
+    expect(document.querySelector('.christmas-mode')).toBeInTheDocument()
   })
 
   it('omits seasonal motion when reduced motion is requested', async () => {
@@ -270,7 +270,7 @@ describe('<App /> daily game', () => {
     }))
     const user = userEvent.setup()
     const { target, container } = await loadApp()
-    expect(screen.getByText('Happy holidays!')).toBeVisible()
+    expect(document.querySelector('.christmas-mode')).toBeInTheDocument()
     expect(screen.queryByTestId('snowfall')).not.toBeInTheDocument()
     await guess(user, target.name)
     await waitFor(() => expect(screen.getByTestId('globe')).toBeInTheDocument(), { timeout: 8000 })
@@ -291,7 +291,7 @@ describe('<App /> daily game', () => {
   it('uses the same January cutoff for all decorations', async () => {
     vi.setSystemTime(new Date(2026, 0, 7, 12))
     const { container } = await loadApp()
-    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    expect(document.querySelector('.christmas-mode')).not.toBeInTheDocument()
     expect(container.querySelector('img[src="./img/santa-hat.png"]')).not.toBeInTheDocument()
   })
 
@@ -304,7 +304,7 @@ describe('<App /> daily game', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage unavailable') })
     await user.click(await screen.findByRole('switch', { name: /^Christmas decorations/ }))
     expect(screen.getByRole('switch', { name: /^Christmas decorations/ })).toBeChecked()
-    expect(screen.getByText('Happy holidays!')).toBeVisible()
+    expect(document.querySelector('.christmas-mode')).toBeInTheDocument()
     expect(notifications.show).toHaveBeenCalledWith(expect.objectContaining({ color: 'red', message: 'Could not save Christmas decoration settings.' }))
   })
 
@@ -319,7 +319,7 @@ describe('<App /> daily game', () => {
         storageArea: localStorage,
       }))
     })
-    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    expect(document.querySelector('.christmas-mode')).not.toBeInTheDocument()
     act(() => {
       window.dispatchEvent(new StorageEvent('storage', {
         key: 'statle:christmas-decorations',
@@ -327,7 +327,7 @@ describe('<App /> daily game', () => {
         storageArea: sessionStorage,
       }))
     })
-    expect(screen.queryByText('Happy holidays!')).not.toBeInTheDocument()
+    expect(document.querySelector('.christmas-mode')).not.toBeInTheDocument()
   })
 
   it('reloads at local midnight so the next puzzle loads', async () => {

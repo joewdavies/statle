@@ -117,7 +117,7 @@ export function StatClues({
       badge={revealAll ? undefined : `${revealCount} / 6`}
     >
         {isLoading && (
-          <Alert variant="light" color="blue" mt={4}>
+          <Alert variant="light" color="gray" mt={4}>
             {t('Fetching latest stats…')}
           </Alert>
         )}
