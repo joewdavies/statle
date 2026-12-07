@@ -1000,13 +1000,13 @@ export default function GlobeJourney({
   ]);
 
   return (
-    <Flex direction="column" align="center" gap="xs" w="100%">
-      <Text component="h3" size="sm" fw={500} style={{ opacity: 0.8 }}>{t('Your journey')}</Text>
+    <Flex direction="column" align="center" gap="xs" w="100%" mt="xs">
     <div
       ref={containerRef}
       style={{
         width: '100%',
         aspectRatio: `${width} / ${height}`,
+        position: 'relative',
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
@@ -1014,6 +1014,22 @@ export default function GlobeJourney({
         touchAction: 'auto',
       }}
     >
+      <Text
+        component="h3"
+        size="sm"
+        fw={500}
+        style={{
+          position: 'absolute',
+          top: `max(0px, calc(${(canvasHeight - Math.min(canvasWidth, canvasHeight) * 0.8) / 2}px - 1.65rem))`,
+          left: 0,
+          right: 0,
+          textAlign: 'center',
+          opacity: 0.8,
+          pointerEvents: 'none',
+        }}
+      >
+        {t('Your journey')}
+      </Text>
       <canvas
         ref={canvasRef}
         aria-hidden="true"
