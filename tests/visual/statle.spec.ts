@@ -17,7 +17,7 @@ function answerOn(iso: string) {
   }
   h = Math.imul(h ^ (h >>> 16), 2246822507);
   h = Math.imul(h ^ (h >>> 13), 3266489909);
-  let t = (((h ^= h >>> 16) >>> 0) + 0x9e3779b9) | 0;
+  let t = (((h ^ (h >>> 16)) >>> 0) + 0x9e3779b9) | 0;
   t = Math.imul(t ^ (t >>> 15), 1 | t);
   t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
   const random = ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
