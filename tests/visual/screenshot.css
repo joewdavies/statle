@@ -1,0 +1,8 @@
+/* Clues are animated by JavaScript, which screenshots cannot stop: pin their
+   final state, or their fade and text anti-aliasing differ between runs. */
+.stat-clue-box {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
