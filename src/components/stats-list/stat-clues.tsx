@@ -1,5 +1,6 @@
 // src/components/stat-clues.tsx
-import { Alert, Badge, Box, Card, Flex, Group, Text } from '@mantine/core';
+import { Alert, Box, Flex, Group, Text } from '@mantine/core';
+import { ClueCard } from '@joewdavies/minigame-kit';
 import { countriesMap, Country, getCountryName } from '../../data/countries/countries';
 import type { CountryStats } from '../../data/stats/stats';
 import { Transition } from '@mantine/core';
@@ -111,20 +112,10 @@ export function StatClues({
 
 
   return (
-    <Card w="100%" withBorder shadow="xs" p="md">
-      <Flex direction="column" gap={4}>
-        <Flex align="center" justify="space-between">
-          <Text fw={600}>
-            {revealAll ? t('Factsheet') : t('Clues')}
-          </Text>
-
-          {!revealAll && (
-            <Badge variant="light">
-              {Math.min(revealCount)} / 6
-            </Badge>
-          )}
-        </Flex>
-
+    <ClueCard
+      title={revealAll ? t('Factsheet') : t('Clues')}
+      badge={revealAll ? undefined : `${revealCount} / 6`}
+    >
         {isLoading && (
           <Alert variant="light" color="blue" mt={4}>
             {t('Fetching latest stats…')}
@@ -202,8 +193,7 @@ export function StatClues({
 
           </Flex>
         )}
-      </Flex>
-    </Card>
+    </ClueCard>
   );
 }
 

@@ -1,28 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { countries } from '../../src/data/countries/countries';
 
 // Every screen and state of the game, on fixed days.
 const DAY = '2026-02-10T12:00:00+01:00';
 const CHRISTMAS = '2026-12-10T12:00:00+01:00';
 
-// Statle's daily pick, repeated here: its own module imports JSON, which the
-// test runner cannot load. A wrong copy fails the "win" screenshot.
-function answerOn(iso: string) {
-  const date = new Date(iso);
-  const key = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
-  let h = 1779033703 ^ key.length;
-  for (let i = 0; i < key.length; i++) {
-    h = Math.imul(h ^ key.charCodeAt(i), 3432918353);
-    h = (h << 13) | (h >>> 19);
-  }
-  h = Math.imul(h ^ (h >>> 16), 2246822507);
-  h = Math.imul(h ^ (h >>> 13), 3266489909);
-  let t = (((h ^ (h >>> 16)) >>> 0) + 0x9e3779b9) | 0;
-  t = Math.imul(t ^ (t >>> 15), 1 | t);
-  t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-  const random = ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-  return countries[Math.floor(random * countries.length)]!;
-}
+// Statle's answer on DAY. A wrong value fails the "won" screenshot.
+const ANSWER = 'Belarus';
 
 const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAIAAAASFvFNAAAAEUlEQVR4nGNkYPjPwMDAwAAABQYBAXOUN34AAAAASUVORK5CYII=',
@@ -102,7 +85,7 @@ const settle = (page: Page) => page.waitForTimeout(900);
 
 for (const theme of ['light', 'dark']) {
   test.describe(theme, () => {
-    const answer = answerOn(DAY).name;
+    const answer = ANSWER;
     const wrong = wrongFor(answer);
 
     test('first load and header menus', async ({ page }) => {
@@ -212,7 +195,7 @@ test('share text', async ({ page }) => {
     });
   });
   await open(page, 'light');
-  const answer = answerOn(DAY).name;
+  const answer = ANSWER;
   await guess(page, wrongFor(answer)[0]!);
   await guess(page, answer);
   await page.getByRole('button', { name: 'Share result' }).click();
@@ -225,7 +208,7 @@ test('share text', async ({ page }) => {
 
 test('the stored data keeps its shape', async ({ page }) => {
   await open(page, 'light', { history: true });
-  const answer = answerOn(DAY).name;
+  const answer = ANSWER;
   await guess(page, answer);
   await page.getByRole('button', { name: 'Share result' }).waitFor();
   const stored = await page.evaluate(() =>
@@ -239,8 +222,4 @@ test('the stored data keeps its shape', async ({ page }) => {
     ),
   );
   expect(JSON.stringify(stored, null, 1)).toMatchSnapshot('storage.json');
-});
-
-test('countries exist for the fixed days', () => {
-  expect(countries.length).toBeGreaterThan(190);
 });

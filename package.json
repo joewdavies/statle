@@ -7,13 +7,14 @@
     "start": "vite",
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "lint": "eslint . --report-unused-disable-directives --max-warnings 0 && minigame-check src",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:visual": "npm run build && playwright test"
   },
   "dependencies": {
+    "@joewdavies/minigame-kit": "https://github.com/joewdavies/minigame-kit/archive/refs/tags/v0.1.0.tar.gz",
     "@mantine/core": "^7.11.2",
     "@mantine/hooks": "^7.11.2",
     "@mantine/notifications": "^7.11.2",
