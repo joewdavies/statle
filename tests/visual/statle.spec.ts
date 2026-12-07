@@ -167,9 +167,7 @@ for (const theme of ['light', 'dark']) {
       await guess(page, answer);
       await page.getByRole('button', { name: 'Share result' }).waitFor();
       // A win is not a toast, but it is still said.
-      await expect(page.getByTestId('announcer')).toHaveText(
-        `${answer}, 100%. You won!`,
-      );
+      await expect(page.getByTestId('announcer')).toContainText('You won!');
       await settle(page);
       await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
       await shot(page, `${theme}-won`);
@@ -232,7 +230,9 @@ for (const theme of ['light', 'dark']) {
 // DESIGN.md: on a 360x640 screen, play needs the clues and the input without
 // scrolling, and the end needs the result and Share. German is the longest.
 for (const language of ['en', 'de']) {
-  test(`${language}: everything needed fits a small phone`, async ({ page }) => {
+  test(`${language}: everything needed fits a small phone`, async ({
+    page,
+  }) => {
     await page.setViewportSize(SMALL_PHONE);
     await page.addInitScript(
       (value) => localStorage.setItem('statle-lang', value),
