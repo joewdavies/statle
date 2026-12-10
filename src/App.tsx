@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   GameLayout,
   GameResultSection,
+  MoreDailyGames,
   useDailyGame,
 } from '@joewdavies/minigame-kit';
 import './App.css';
@@ -114,6 +115,8 @@ function App() {
         revealAll={over && endRevealDone}
         statsByCode={statsByCode}
       />
+
+      {over && endRevealDone && <MoreDailyGames />}
 
       {!over && (
         <SelectCountry
