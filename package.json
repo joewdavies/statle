@@ -14,7 +14,7 @@
     "test:visual": "npm run build && playwright test"
   },
   "dependencies": {
-    "@joewdavies/minigame-kit": "github:joewdavies/minigame-kit#v0.5.0",
+    "@joewdavies/minigame-kit": "github:joewdavies/minigame-kit#v0.6.0",
     "@mantine/core": "^7.11.2",
     "@mantine/hooks": "^7.11.2",
     "@mantine/notifications": "^7.11.2",

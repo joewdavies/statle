@@ -170,7 +170,7 @@ export default function GlobeJourney({
     const path = geoPath(projection, context);
     const worldGeoJSON: any = feature(
       worldTopoJSON as any,
-      (worldTopoJSON as any).objects.CNTR_RG_60M_2024_4326
+      (worldTopoJSON as any).objects.countries
     );
 
     const sphere = { type: 'Sphere' };
