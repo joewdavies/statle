@@ -21,7 +21,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # Under a minute as a rule; a slow package mirror can take far longer.
       - run: npx playwright install --with-deps chromium
+        timeout-minutes: 5
       # With no screenshots for Linux yet, record them instead of comparing.
       - name: Visual tests
         run: |
