@@ -136,7 +136,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Proximity": "Proximidad",
 
     // User Stats
-    "Win rate is wins divided by games played. A streak counts consecutive local days won; a loss or missed day ends it.": "El porcentaje de victorias es el número de victorias dividido por las partidas jugadas. Una racha cuenta los días locales consecutivos ganados; termina al perder o no jugar un día.",
+    "Win rate is wins divided by games played. A streak counts games won in a row; only a loss ends it.": "El porcentaje de victorias es el número de victorias dividido por las partidas jugadas. Una racha cuenta las partidas ganadas seguidas; solo termina al perder.",
     "Complete a daily game to see your stats here.": "Completa una partida diaria para ver tus estadísticas aquí.",
     "Unique countries won:": "Países distintos acertados:",
     "Win a game to start your map.": "Gana una partida para empezar tu mapa.",
@@ -288,7 +288,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Distance": "Distance",
     "Direction": "Direction",
     "Proximity": "Proximité",
-    "Win rate is wins divided by games played. A streak counts consecutive local days won; a loss or missed day ends it.": "Le taux de victoire est le nombre de victoires divisé par le nombre de parties jouées. Une série compte les jours locaux consécutifs gagnés ; une défaite ou un jour manqué y met fin.",
+    "Win rate is wins divided by games played. A streak counts games won in a row; only a loss ends it.": "Le taux de victoire est le nombre de victoires divisé par le nombre de parties jouées. Une série compte les parties gagnées à la suite ; seule une défaite y met fin.",
     "Complete a daily game to see your stats here.": "Terminez une partie quotidienne pour voir vos statistiques ici.",
     "Unique countries won:": "Pays différents trouvés :",
     "Win a game to start your map.": "Gagnez une partie pour commencer votre carte.",
@@ -440,7 +440,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Distance": "Entfernung",
     "Direction": "Richtung",
     "Proximity": "Nähe",
-    "Win rate is wins divided by games played. A streak counts consecutive local days won; a loss or missed day ends it.": "Die Gewinnquote ist die Zahl der Siege geteilt durch die gespielten Partien. Eine Serie zählt aufeinanderfolgende gewonnene Tage nach Ortszeit; eine Niederlage oder ein ausgelassener Tag beendet sie.",
+    "Win rate is wins divided by games played. A streak counts games won in a row; only a loss ends it.": "Die Gewinnquote ist die Zahl der Siege geteilt durch die gespielten Partien. Eine Serie zählt in Folge gewonnene Partien; nur eine Niederlage beendet sie.",
     "Complete a daily game to see your stats here.": "Schließe ein tägliches Spiel ab, um hier deine Statistik zu sehen.",
     "Unique countries won:": "Verschiedene erratene Länder:",
     "Win a game to start your map.": "Gewinne ein Spiel, um deine Karte zu beginnen.",

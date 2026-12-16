@@ -71,7 +71,7 @@ describe('UserStatsService', () => {
         })
       )
     )
-    const s = UserStatsService.getUserStats(6, new Date(2025, 0, 6, 12))
+    const s = UserStatsService.getUserStats(6)
     expect(s.played).toBe(6)
     expect(s.wins).toBe(5)
     expect(s.winRate).toBeCloseTo(5 / 6)
