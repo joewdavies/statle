@@ -143,30 +143,30 @@ describe('<GlobeJourney /> interaction and drawing', () => {
     expect(calls(canvas).moveTo.length).toBeGreaterThan(0)
   })
 
-  it('starts only when visible and pauses off-screen or in a hidden tab', async () => {
+  it('starts when first visible, and scrolling away and back does not restart it', async () => {
     intersectionVisible = false
     const { canvas } = renderGlobe({ rotateDuration: 400, stepDuration: 10 })
     const initial = calls(canvas).clearRect.length
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(calls(canvas).clearRect.length).toBe(initial)
 
+    const resize = vi.spyOn(canvas, 'width', 'set')
     act(() => fireIntersection(true))
     await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBeGreaterThan(initial + 1))
-    act(() => fireIntersection(false))
-    const offscreen = calls(canvas).clearRect.length
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(calls(canvas).clearRect.length).toBe(offscreen)
-    act(() => fireIntersection(true))
-    await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBeGreaterThan(offscreen + 1))
-    setVisibility('hidden')
-    act(() => document.dispatchEvent(new Event('visibilitychange')))
-    const paused = calls(canvas).clearRect.length
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(calls(canvas).clearRect.length).toBe(paused)
+    const sized = resize.mock.calls.length
+    for (const visible of [false, true, false, true]) act(() => fireIntersection(visible))
+    expect(resize.mock.calls.length).toBe(sized)
+  })
 
-    setVisibility('visible')
-    act(() => document.dispatchEvent(new Event('visibilitychange')))
-    await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBeGreaterThan(paused + 1))
+  it('draws the globe again when the tab comes back', async () => {
+    const { canvas } = renderGlobe({ rotateDuration: 10, stepDuration: 10 })
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    const before = calls(canvas).clearRect.length
+    act(() => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    expect(calls(canvas).clearRect.length).toBe(before + 1)
+    await vi.waitFor(() => expect(calls(canvas).clearRect.length).toBe(before + 2))
   })
 
   it('replays a completed journey on request and describes the route', async () => {

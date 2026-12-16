@@ -50,6 +50,11 @@ export default function GlobeJourney({
   const [inView, setInView] = useState(false);
   const [tabVisible, setTabVisible] = useState(() => document.visibilityState !== 'hidden');
   const [replay, setReplay] = useState(0);
+  // Latched: scrolling across the visibility line must not restart the journey.
+  const [started, setStarted] = useState(false);
+  useEffect(() => {
+    if (inView && tabVisible) setStarted(true);
+  }, [inView, tabVisible]);
   const reducedMotion = useReducedMotion();
   const { t, language } = useLanguage();
   const { christmas } = useChristmas();
@@ -546,17 +551,23 @@ export default function GlobeJourney({
       }
     }
 
-    function restoreCanvas() {
+    // Phones throw away the pixels of a canvas in a background tab. Setting the
+    // size makes a new one; draw again shortly after, as the first can be lost.
+    let restoreId: number | undefined;
+    function redraw() {
       if (document.visibilityState === 'hidden' || !context) return;
-
-      const pixelWidth = renderWidth * dpr;
-      const pixelHeight = renderHeight * dpr;
-      if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-      if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+      canvas.width = renderWidth * dpr;
+      canvas.height = renderHeight * dpr;
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      scheduleRender();
+      render();
+    }
+    function restoreCanvas() {
+      redraw();
+      window.clearTimeout(restoreId);
+      restoreId = window.setTimeout(redraw, 300);
     }
 
+    window.addEventListener('focus', restoreCanvas);
     window.addEventListener('pageshow', restoreCanvas);
     document.addEventListener('visibilitychange', restoreCanvas);
     canvas.addEventListener('contextrestored', restoreCanvas);
@@ -961,7 +972,7 @@ export default function GlobeJourney({
       if (destination) projection.rotate([-destination.longitude, -destination.latitude, 0]);
     }
     render();
-    if (!reducedMotion && !completedRef.current && inView && tabVisible) void runJourney();
+    if (!reducedMotion && !completedRef.current && started) void runJourney();
 
     //cleanup
     return () => {
@@ -977,6 +988,8 @@ export default function GlobeJourney({
 
       // 🧹 restore previous overscrollBehavior (safer)
       document.body.style.overscrollBehavior = prevOverscroll;
+      window.clearTimeout(restoreId);
+      window.removeEventListener('focus', restoreCanvas);
       window.removeEventListener('pageshow', restoreCanvas);
       document.removeEventListener('visibilitychange', restoreCanvas);
       canvas.removeEventListener('contextrestored', restoreCanvas);
@@ -995,8 +1008,7 @@ export default function GlobeJourney({
     oceanFill,
     lineColor,
     glow,
-    inView,
-    tabVisible,
+    started,
     reducedMotion,
     replay,
     christmas,
@@ -1023,8 +1035,7 @@ export default function GlobeJourney({
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        width={canvasWidth * dpr}
-        height={canvasHeight * dpr}
+        // Sized by the drawing effect alone: React resizing it would blank it for a frame.
         style={{
           width: '100%',
           height: '100%',
