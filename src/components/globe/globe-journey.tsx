@@ -6,8 +6,7 @@ import { easeCubicInOut } from 'd3-ease';
 import { interpolate } from 'd3-interpolate';
 import { timer, now } from 'd3-timer';
 import { mean } from 'd3-array';
-import { feature } from 'topojson-client';
-import worldTopoJSON from '../../data/world-topo.json';
+import { countries } from './world';
 // @ts-expect-error versor ships no type declarations
 import versor from 'versor';
 import { Button, Flex, Text, useComputedColorScheme } from '@mantine/core';
@@ -173,10 +172,6 @@ export default function GlobeJourney({
       .precision(0.5);
 
     const path = geoPath(projection, context);
-    const worldGeoJSON: any = feature(
-      worldTopoJSON as any,
-      (worldTopoJSON as any).objects.countries
-    );
 
     const sphere = { type: 'Sphere' };
     const visitedCountries = new Set<string>();
@@ -219,7 +214,7 @@ export default function GlobeJourney({
 
       // Single pass: draw all plain land in one batch
       context.beginPath();
-      for (const f of worldGeoJSON.features) {
+      for (const f of countries) {
         const cntrId = f.properties?.CNTR_ID;
 
         if (correctCountry && cntrId === correctCountry.code) {
