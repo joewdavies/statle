@@ -269,23 +269,21 @@ describe('<App /> daily game', () => {
       dispatchEvent: vi.fn(),
     }))
     const user = userEvent.setup()
-    const { target, container } = await loadApp()
+    const { target } = await loadApp()
     expect(document.querySelector('.christmas-mode')).toBeInTheDocument()
     expect(screen.queryByTestId('snowfall')).not.toBeInTheDocument()
     await guess(user, target.name)
     await waitFor(() => expect(screen.getByTestId('globe')).toBeInTheDocument(), { timeout: 8000 })
-    expect(container.querySelector('.christmas-celebration')).not.toBeInTheDocument()
     expect(screen.queryByTestId('confetti')).not.toBeInTheDocument()
   }, 15000)
 
-  it('uses a snowflake celebration for a Christmas win', async () => {
+  it('uses the usual confetti for a Christmas win', async () => {
     vi.setSystemTime(new Date(2025, 11, 25, 12))
     const user = userEvent.setup()
-    const { target, container } = await loadApp()
+    const { target } = await loadApp()
     await guess(user, target.name)
     await waitFor(() => expect(screen.getByTestId('globe')).toBeInTheDocument(), { timeout: 8000 })
-    expect(container.querySelectorAll('.christmas-celebration span')).toHaveLength(7)
-    expect(screen.queryByTestId('confetti')).not.toBeInTheDocument()
+    expect(screen.getByTestId('confetti')).toBeInTheDocument()
   }, 15000)
 
   it('uses the same January cutoff for all decorations', async () => {
