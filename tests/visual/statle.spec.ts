@@ -89,6 +89,17 @@ const dismissToasts = async (page: Page) => {
 
 const settle = (page: Page) => page.waitForTimeout(900);
 
+/** The popup when a round ends, after the confetti on a win. */
+const endDialog = (page: Page) =>
+  page.getByRole('dialog', { name: /^(You won!|Game over|Gewonnen!|Spiel beendet)$/ });
+
+async function closeEnd(page: Page) {
+  await endDialog(page)
+    .getByRole('button', { name: /^(See result|Ergebnis ansehen)$/ })
+    .click();
+  await expect(endDialog(page)).toHaveCount(0);
+}
+
 for (const theme of ['light', 'dark']) {
   test.describe(theme, () => {
     const answer = ANSWER;
@@ -165,11 +176,14 @@ for (const theme of ['light', 'dark']) {
       await open(page, theme);
       await guess(page, wrong[0]!);
       await guess(page, answer);
-      await page.getByRole('button', { name: 'Share result' }).waitFor();
+      await endDialog(page).waitFor();
       // A win is not a toast, but it is still said.
       await expect(page.getByTestId('announcer')).toContainText('You won!');
       await settle(page);
       await expect(page.locator('.mantine-Notification-root')).toHaveCount(0);
+      await shot(page, `${theme}-popup`, false);
+      await closeEnd(page);
+      await settle(page);
       await shot(page, `${theme}-won`);
       await page.getByRole('button', { name: 'Share result' }).click();
       await settle(page);
@@ -179,7 +193,7 @@ for (const theme of ['light', 'dark']) {
     test('loss', async ({ page }) => {
       await open(page, theme);
       for (const name of wrong.slice(0, 6)) await guess(page, name);
-      await page.getByRole('button', { name: 'Share result' }).waitFor();
+      await closeEnd(page);
       await settle(page);
       await dismissToasts(page);
       await shot(page, `${theme}-lost`);
@@ -222,7 +236,9 @@ for (const theme of ['light', 'dark']) {
     await page.locator('.guess-row').first().click();
     await check();
     await guess(page, ANSWER);
-    await page.getByRole('button', { name: 'Share result' }).waitFor();
+    await endDialog(page).waitFor();
+    await check();
+    await closeEnd(page);
     await check();
   });
 }
@@ -258,6 +274,7 @@ for (const language of ['en', 'de']) {
     await expectWithoutScrolling(page, clues, input);
 
     await send(language === 'en' ? ANSWER : 'Belarus', 6);
+    await closeEnd(page);
     const result = page.locator('section[aria-label]');
     await result.waitFor();
     await expectWithoutScrolling(
@@ -284,6 +301,7 @@ test('share text', async ({ page }) => {
   const answer = ANSWER;
   await guess(page, wrongFor(answer)[0]!);
   await guess(page, answer);
+  await closeEnd(page);
   await page.getByRole('button', { name: 'Share result' }).click();
   await page.getByText('Copied results to clipboard!').waitFor();
   const copied = await page.evaluate(
@@ -296,7 +314,7 @@ test('the stored data keeps its shape', async ({ page }) => {
   await open(page, 'light', { history: true });
   const answer = ANSWER;
   await guess(page, answer);
-  await page.getByRole('button', { name: 'Share result' }).waitFor();
+  await endDialog(page).waitFor();
   const stored = await page.evaluate(() =>
     Object.fromEntries(
       Object.keys(localStorage)

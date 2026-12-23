@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  EndDialog,
   GameLayout,
   GameResultSection,
   MoreDailyGames,
@@ -11,7 +12,9 @@ import GlobeJourney from './components/globe/globe-journey';
 import GuessList from './components/guess-list/guess-list';
 import { Navbar } from './components/navbar/navbar';
 import { SelectCountry } from './components/select-country/select-country';
+import { ShareResult } from './components/share-result';
 import { StatClues } from './components/stats-list/stat-clues';
+import { MAX_GUESSES } from './constants';
 import { countries, getCountryName } from './data/countries/countries';
 import { stats } from './data/stats/stats';
 import { todayKeyLocal } from './helpers/daily';
@@ -76,6 +79,7 @@ function App() {
     endRevealDone,
     finishReveal,
     resultRef,
+    restoredFinished,
   } = useDailyGame({
     answer: country,
     history: UserStatsService,
@@ -141,6 +145,16 @@ function App() {
         endRevealDone={endRevealDone}
         onFinalRevealDone={finishReveal}
         statsByCode={statsByCode}
+      />
+
+      <EndDialog
+        gameStatus={gameStatus}
+        ready={over && endRevealDone && !restoredFinished}
+        resultRef={resultRef}
+        headline={getCountryName(country, language)}
+        flag={country.code}
+        score={`${guessCount}/${MAX_GUESSES}`}
+        share={<ShareResult />}
       />
     </GameLayout>
   );

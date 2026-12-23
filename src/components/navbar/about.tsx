@@ -32,6 +32,7 @@ export function About() {
           </Text>
         </>
       }
+      credits="by Joseph Davies"
     />
   );
 }
