@@ -327,3 +327,46 @@ test('the stored data keeps its shape', async ({ page }) => {
   );
   expect(JSON.stringify(stored, null, 1)).toMatchSnapshot('storage.json');
 });
+
+for (const [name, spoil] of [
+  [
+    'blocked',
+    () =>
+      Object.defineProperty(window, 'localStorage', {
+        configurable: true,
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      }),
+  ],
+  [
+    'full',
+    () => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError');
+      };
+    },
+  ],
+  [
+    'damaged',
+    () =>
+      localStorage.setItem(
+        'statleHistory.v1',
+        '{"v":1,"items":[null,{"date":"2026-12-22"}]}',
+      ),
+  ],
+] as const) {
+  test(`the game opens and plays with browser storage ${name}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await open(page, 'light');
+    await page.addInitScript(spoil);
+    await page.reload();
+    await guess(page, wrongFor(ANSWER)[0]!);
+    await guess(page, ANSWER);
+    await closeEnd(page);
+    await page.getByRole('button', { name: 'Open stats' }).click();
+    await expect(page.getByRole('dialog', { name: 'Statistics' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
