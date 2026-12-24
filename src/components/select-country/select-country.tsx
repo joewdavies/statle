@@ -59,6 +59,7 @@ export function SelectCountry({
       setValue={setValue}
       guesses={guesses}
       onGuess={guess}
+      onScreenKeyboard
       onRoll={() => sendGoatEvent('rolled-dice')}
     />
   );
