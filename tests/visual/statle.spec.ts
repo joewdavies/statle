@@ -404,6 +404,35 @@ test('the result does not count as a layout shift', async ({ page }) => {
   expect(await shifted(page)).toBeLessThan(0.1);
 });
 
+test('a globe that arrives late moves nothing, and one that never does loses nothing', async ({
+  page,
+}) => {
+  let arrive = () => {};
+  const late = new Promise<void>((resolve) => (arrive = resolve));
+  await page.route('**/globe-journey-*.js', async (route) => {
+    await late;
+    await route.continue();
+  });
+  // For the replay button, which only a loaded globe enables.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await open(page, 'light');
+  await guess(page, ANSWER);
+  await closeEnd(page);
+  const replay = page.getByRole('button', { name: 'Replay journey' });
+  await expect(replay).toBeDisabled();
+  await watchShifts(page);
+  arrive();
+  await expect(replay).toBeEnabled();
+  await page.waitForTimeout(300);
+  expect(await shifted(page)).toBeLessThan(0.01);
+
+  await page.unroute('**/globe-journey-*.js');
+  await page.route('**/globe-journey-*.js', (route) => route.abort());
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Game result' })).toBeVisible();
+  await expect(replay).toBeDisabled();
+});
+
 test('the About section waits below the first screen, in every language', async ({
   page,
 }) => {
