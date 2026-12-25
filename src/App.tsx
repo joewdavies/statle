@@ -7,6 +7,7 @@ import {
   useDailyGame,
 } from '@joewdavies/minigame-kit';
 import './App.css';
+import { AboutSection } from './components/about-section';
 import { CorrectCountry } from './components/correct-country';
 import GlobeJourney from './components/globe/globe-journey';
 import GuessList from './components/guess-list/guess-list';
@@ -104,62 +105,67 @@ function App() {
   const statsByCode = stats;
 
   return (
-    <GameLayout header={<Navbar />} prompt={t("Guess today's country!")} playing={!over}>
-      {over && endRevealDone && (
-        <GameResultSection ref={resultRef} gameStatus={gameStatus}>
-          <CorrectCountry country={country} gameStatus={gameStatus} guessCount={guessCount} />
-          <GlobeJourney guesses={journeyGuesses} correctCountry={journeyCountry} />
-        </GameResultSection>
-      )}
+    <>
+      <div className="game-screen">
+        <GameLayout header={<Navbar />} prompt={t("Guess today's country!")} playing={!over}>
+          {over && endRevealDone && (
+            <GameResultSection ref={resultRef} gameStatus={gameStatus}>
+              <CorrectCountry country={country} gameStatus={gameStatus} guessCount={guessCount} />
+              <GlobeJourney guesses={journeyGuesses} correctCountry={journeyCountry} />
+            </GameResultSection>
+          )}
 
-      {/* Keyed: drawn anew below the result, as being pushed down counts as a layout shift. */}
-      <StatClues
-        key={`clues-${endRevealDone}`}
-        country={country}
-        guessCount={guessCount}
-        gameEnded={over}
-        revealAll={over && endRevealDone}
-        statsByCode={statsByCode}
-      />
+          {/* Keyed: drawn anew below the result, as being pushed down counts as a layout shift. */}
+          <StatClues
+            key={`clues-${endRevealDone}`}
+            country={country}
+            guessCount={guessCount}
+            gameEnded={over}
+            revealAll={over && endRevealDone}
+            statsByCode={statsByCode}
+          />
 
-      {over && endRevealDone && <MoreDailyGames />}
+          {over && endRevealDone && <MoreDailyGames />}
 
-      {!over && (
-        <SelectCountry
-          countries={countries}
-          country={country}
-          value={value}
-          setValue={setValue}
-          guesses={guesses}
-          setGuesses={setGuesses}
-          guessCount={guessCount}
-          setGuessCount={setGuessCount}
-          setGameStatus={setGameStatus}
-        />
-      )}
+          {!over && (
+            <SelectCountry
+              countries={countries}
+              country={country}
+              value={value}
+              setValue={setValue}
+              guesses={guesses}
+              setGuesses={setGuesses}
+              guessCount={guessCount}
+              setGuessCount={setGuessCount}
+              setGameStatus={setGameStatus}
+            />
+          )}
 
-      <GuessList
-        key={`guesses-${endRevealDone}`}
-        guesses={guesses}
-        countries={countries}
-        guessCount={guessCount}
-        country={country}
-        gameStatus={gameStatus}
-        endRevealDone={endRevealDone}
-        onFinalRevealDone={finishReveal}
-        statsByCode={statsByCode}
-      />
+          <GuessList
+            key={`guesses-${endRevealDone}`}
+            guesses={guesses}
+            countries={countries}
+            guessCount={guessCount}
+            country={country}
+            gameStatus={gameStatus}
+            endRevealDone={endRevealDone}
+            onFinalRevealDone={finishReveal}
+            statsByCode={statsByCode}
+          />
 
-      <EndDialog
-        gameStatus={gameStatus}
-        ready={over && endRevealDone && !restoredFinished}
-        resultRef={resultRef}
-        headline={getCountryName(country, language)}
-        flag={country.code}
-        score={`${guessCount}/${MAX_GUESSES}`}
-        share={<ShareResult />}
-      />
-    </GameLayout>
+          <EndDialog
+            gameStatus={gameStatus}
+            ready={over && endRevealDone && !restoredFinished}
+            resultRef={resultRef}
+            headline={getCountryName(country, language)}
+            flag={country.code}
+            score={`${guessCount}/${MAX_GUESSES}`}
+            share={<ShareResult />}
+          />
+        </GameLayout>
+      </div>
+      <AboutSection />
+    </>
   );
 }
 

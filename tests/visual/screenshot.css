@@ -6,3 +6,8 @@
   transition: none !important;
   will-change: auto !important;
 }
+
+/* Below the first screen and the same in every picture; it has its own test. */
+.about-section {
+  display: none;
+}
