@@ -78,7 +78,7 @@ describe('<App /> daily game', () => {
     expect(screen.getByText("Guess today's country!", { selector: 'p' })).toBeInTheDocument()
     expect(screen.getByRole('combobox')).toBeInTheDocument()
     expect(screen.getByText('1 / 6')).toBeInTheDocument()
-    expect(document.title).toContain("Guess today's country!")
+    expect(document.title).toContain('Guess the country from its statistics')
   })
 
   it('serves the same country to everyone on the same day', async () => {

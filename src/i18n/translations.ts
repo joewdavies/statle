@@ -40,6 +40,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Replay journey": "Repetir recorrido",
     // App.tsx
     "Guess today's country!": "¡Adivina el país de hoy!",
+    "Guess the country from its statistics": "Adivina el país por sus estadísticas",
     "Nice job!": "¡Buen trabajo!",
     "Game over, try again tomorrow!": "¡Juego terminado, inténtalo de nuevo mañana!",
     
@@ -210,6 +211,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Answer": "Réponse",
     "Replay journey": "Revoir le parcours",
     "Guess today's country!": "Devinez le pays du jour !",
+    "Guess the country from its statistics": "Devinez le pays grâce à ses statistiques",
     "Nice job!": "Bien joué !",
     "Game over, try again tomorrow!": "Partie terminée, réessayez demain !",
     "Factsheet": "Fiche pays",
@@ -362,6 +364,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Answer": "Antwort",
     "Replay journey": "Reise erneut abspielen",
     "Guess today's country!": "Errate das heutige Land!",
+    "Guess the country from its statistics": "Errate das Land anhand seiner Statistiken",
     "Nice job!": "Gut gemacht!",
     "Game over, try again tomorrow!": "Spiel vorbei, versuche es morgen erneut!",
     "Factsheet": "Datenblatt",

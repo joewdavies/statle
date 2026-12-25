@@ -61,7 +61,7 @@ function App() {
   const { t, language } = useLanguage();
 
   useEffect(() => {
-    document.title = `Statle — ${t("Guess today's country!")}`;
+    document.title = `Statle — ${t('Guess the country from its statistics')}`;
   }, [t]);
 
   // Country is always today's country in daily mode

@@ -6,9 +6,9 @@
   <meta http-equiv="x-ua-compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
-  <title>Statle — Guess the country!</title>
+  <title>Statle — Guess the country from its statistics</title>
   <meta name="description"
-    content="Statle is a daily country guessing game. One country per day for everyone. Get clues for every attempt." />
+    content="Statle is a free daily geography game: guess the country from its statistics, such as population, area and GDP, in up to 6 tries. A new country every day." />
   <link rel="canonical" href="https://joewdavies.github.io/statle/" />
 
   <!-- Icons / PWA -->
@@ -28,8 +28,8 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Statle" />
   <meta property="og:locale" content="en_GB" />
-  <meta property="og:title" content="Statle — Guess the country!" />
-  <meta property="og:description" content="One country per day. Guess in up to 6 tries." />
+  <meta property="og:title" content="Statle — Guess the country from its statistics" />
+  <meta property="og:description" content="Statle is a free daily geography game: guess the country from its statistics, such as population, area and GDP, in up to 6 tries. A new country every day." />
   <meta property="og:url" content="https://joewdavies.github.io/statle/" />
 
   <!-- Small image FIRST (WhatsApp uses this) -->
@@ -38,39 +38,56 @@
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="341" />
   <meta property="og:image:height" content="341" />
-  <meta property="og:image:alt" content="Statle — Guess the country!" />
+  <meta property="og:image:alt" content="Statle — Guess the country from its statistics" />
   <link rel="image_src" href="https://joewdavies.github.io/statle/img/og-image-small.jpg?v=2" />
 
   <!-- Larger image fallback -->
-  <meta property="og:image" content="https://joewdavies.github.io/statle/img/og-image.png?v=2">
+  <meta property="og:image" content="https://joewdavies.github.io/statle/img/og-image.png?v=3">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
 
   <!-- Twitter (X) cards -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Statle — Guess the country!" />
-  <meta name="twitter:description" content="One country per day. Guess in up to 6 tries." />
-  <meta name="twitter:image" content="https://joewdavies.github.io/statle/img/og-image.png" />
+  <meta name="twitter:title" content="Statle — Guess the country from its statistics" />
+  <meta name="twitter:description" content="Statle is a free daily geography game: guess the country from its statistics, such as population, area and GDP, in up to 6 tries. A new country every day." />
+  <meta name="twitter:image" content="https://joewdavies.github.io/statle/img/og-image.png?v=3" />
   <!-- Optional: your handle-->
   <meta name="twitter:site" content="@joewdavies" />
   <meta name="twitter:creator" content="@joewdavies" />
 
   <!-- Structured data (JSON-LD) -->
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "Statle",
-    "url": "https://joewdavies.github.io/statle/",
-    "applicationCategory": "Game",
-    "operatingSystem": "Any",
-    "description": "Daily country guessing game. One country per day. Guess in up to 6 tries.",
-    "inLanguage": "en",
-    "creator": {
-      "@type": "Person",
-      "name": "Joe Davies"
+    {
+      "@context": "https://schema.org",
+      "@type": [
+        "VideoGame",
+        "WebApplication"
+      ],
+      "name": "Statle",
+      "url": "https://joewdavies.github.io/statle/",
+      "image": "https://joewdavies.github.io/statle/img/og-image.png",
+      "description": "Statle is a free daily geography game: guess the country from its statistics, such as population, area and GDP, in up to 6 tries. A new country every day.",
+      "applicationCategory": "GameApplication",
+      "genre": "Geography",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "inLanguage": [
+        "en",
+        "es",
+        "fr",
+        "de"
+      ],
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": 0,
+        "priceCurrency": "EUR"
+      },
+      "author": {
+        "@type": "Person",
+        "name": "Joe Davies"
+      }
     }
-  }
   </script>
 
   <!-- GoatCounter -->
@@ -79,6 +96,7 @@
 
 <body>
   <div id="root"></div>
+  <noscript><h1>Statle</h1><p>Statle is a free daily geography game: guess the country from its statistics, such as population, area and GDP, in up to 6 tries. A new country every day.</p><p>Statle needs JavaScript.</p><h2>More daily games</h2><ul><li><a href="/trainle/">Trainle</a></li><li><a href="/peakle/">Peakle</a></li><li><a href="/hople/">Hople</a></li><li><a href="/crossworld/">Crossworld</a></li></ul></noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
