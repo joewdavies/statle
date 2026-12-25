@@ -1,1 +1,16 @@
 @import url('./components/stats-list/stats-list.css');
+
+
+/* The game keeps the first screen to itself, less the page's bottom padding and
+   the on-screen keyboard's, so the About section below is never in view to be
+   pushed down (layout shift). */
+.game-screen {
+  min-height: calc(100svh - var(--mgk-page-padding) - var(--mgk-dock, 0px));
+}
+
+.about-section {
+  margin-top: var(--mgk-page-padding);
+  padding: 20px 0;
+  border-top: 1px solid var(--mantine-color-default-border);
+  text-align: left;
+}

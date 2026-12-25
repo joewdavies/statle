@@ -403,3 +403,28 @@ test('the result does not count as a layout shift', async ({ page }) => {
   await page.waitForTimeout(300);
   expect(await shifted(page)).toBeLessThan(0.1);
 });
+
+test('the About section waits below the first screen, in every language', async ({
+  page,
+}) => {
+  await open(page, 'light');
+  const about = page.locator('.about-section');
+  await expect(about.getByRole('heading', { name: 'About Statle' })).toBeVisible();
+  await expect(about.getByRole('link')).toHaveCount(4);
+  const top = await about.evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(page.viewportSize()!.height);
+  const english = await about.innerText();
+  for (const [language, title] of [
+    ['es', 'Sobre Statle'],
+    ['fr', 'À propos de Statle'],
+    ['de', 'Über Statle'],
+  ]) {
+    await page.evaluate((l) => localStorage.setItem('statle-lang', l!), language);
+    await page.reload();
+    await expect(about.getByRole('heading', { name: title })).toBeVisible();
+    const lines = (await about.innerText()).split('\n').filter(Boolean);
+    // Only the games' names are the same.
+    const same = lines.filter((line) => english.split('\n').includes(line));
+    expect(same).toHaveLength(1);
+  }
+});
