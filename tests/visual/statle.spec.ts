@@ -370,3 +370,36 @@ for (const [name, spoil] of [
     expect(errors).toEqual([]);
   });
 }
+
+/** Sums the layout shifts from now on, as Google's CLS does. */
+const watchShifts = (page: Page) =>
+  page.evaluate(() => {
+    const seen = window as unknown as { shift: number };
+    seen.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const { value, hadRecentInput } = entry as PerformanceEntry & {
+          value: number;
+          hadRecentInput: boolean;
+        };
+        if (!hadRecentInput) seen.shift += value;
+      }
+    }).observe({ type: 'layout-shift' });
+  });
+
+const shifted = (page: Page) =>
+  page.evaluate(() => (window as unknown as { shift: number }).shift);
+
+test('the result does not count as a layout shift', async ({ page }) => {
+  await open(page, 'light');
+  await guess(page, wrongFor(ANSWER)[0]!);
+  const input = page.getByRole('combobox', { name: 'Country' });
+  await input.fill(ANSWER);
+  await input.press('Escape');
+  await watchShifts(page);
+  await page.getByRole('button', { name: 'Guess', exact: true }).click();
+  await page.getByRole('region', { name: 'Game result' }).waitFor();
+  // Past the next frame, when a shift would be reported.
+  await page.waitForTimeout(300);
+  expect(await shifted(page)).toBeLessThan(0.1);
+});

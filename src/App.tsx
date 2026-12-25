@@ -112,7 +112,9 @@ function App() {
         </GameResultSection>
       )}
 
+      {/* Keyed: drawn anew below the result, as being pushed down counts as a layout shift. */}
       <StatClues
+        key={`clues-${endRevealDone}`}
         country={country}
         guessCount={guessCount}
         gameEnded={over}
@@ -137,6 +139,7 @@ function App() {
       )}
 
       <GuessList
+        key={`guesses-${endRevealDone}`}
         guesses={guesses}
         countries={countries}
         guessCount={guessCount}
