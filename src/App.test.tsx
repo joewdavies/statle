@@ -131,7 +131,7 @@ describe('<App /> daily game', () => {
     expect(items[0]).toMatchObject({ countryCode: target.code, result: 'lost', guessCount: MAX_GUESSES })
     expect(items[0].guesses).toEqual(wrong.slice(0, MAX_GUESSES))
     await waitFor(() => expect(screen.getByRole('region', { name: 'Game result' })).toHaveTextContent('Game over'), { timeout: 8000 })
-    expect(screen.getByTestId('globe')).toBeInTheDocument()
+    expect(await screen.findByTestId('globe')).toBeInTheDocument()
     expect(screen.queryByTestId('confetti')).not.toBeInTheDocument()
   })
 
@@ -225,7 +225,7 @@ describe('<App /> daily game', () => {
     first.unmount()
 
     await loadApp()
-    expect(screen.getByTestId('globe')).toBeInTheDocument()
+    expect(await screen.findByTestId('globe')).toBeInTheDocument()
     expect(scroll).not.toHaveBeenCalled()
   }, 15000)
 

@@ -6,14 +6,14 @@ import { easeCubicInOut } from 'd3-ease';
 import { interpolate } from 'd3-interpolate';
 import { timer, now } from 'd3-timer';
 import { mean } from 'd3-array';
+import GlobeFrame from './globe-frame';
 import { countries } from './world';
 // @ts-expect-error versor ships no type declarations
 import versor from 'versor';
-import { Button, Flex, Text, useComputedColorScheme } from '@mantine/core';
+import { useComputedColorScheme } from '@mantine/core';
 import { useReducedMotion } from '@mantine/hooks';
 import { Country } from '../../data/countries/countries';
 import { select, pointers } from 'd3-selection';
-import { useLanguage } from '../../hooks/useLanguage';
 import { useChristmas } from '../../hooks/useChristmas';
 
 type Guess = {
@@ -55,7 +55,6 @@ export default function GlobeJourney({
     if (inView && tabVisible) setStarted(true);
   }, [inView, tabVisible]);
   const reducedMotion = useReducedMotion();
-  const { t, language } = useLanguage();
   const { christmas } = useChristmas();
   const [canvasSize, setCanvasSize] = useState(() => ({
     width,
@@ -1010,43 +1009,14 @@ export default function GlobeJourney({
   ]);
 
   return (
-    <Flex direction="column" align="center" gap="xs" w="100%" mt="xs">
-      <Text component="h3" size="sm" fw={500} m={0}>
-        {t('Your journey')}
-      </Text>
-    <div
-      ref={containerRef}
-      style={{
-        width: '100%',
-        aspectRatio: `${width} / ${height}`,
-        position: 'relative',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        overflow: 'hidden',
-        touchAction: 'auto',
-      }}
-    >
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        // Sized by the drawing effect alone: React resizing it would blank it for a frame.
-        style={{
-          width: '100%',
-          height: '100%',
-          display: 'block',
-        }}
-      />
-    </div>
-      {guesses.length > 0 && (
-        <Text size="sm">{t('Guesses')}: {new Intl.ListFormat(language, { style: 'long', type: 'conjunction' }).format(guesses.map((guess) => guess.name ?? guess.code ?? '').filter(Boolean))}</Text>
-      )}
-      {correctCountry && <Text size="sm">{t('Answer')}: {correctCountry.name}</Text>}
-      {!reducedMotion && guesses.length > 0 && (
-        <Button fullWidth variant="light" onClick={() => { completedRef.current = false; setReplay((value) => value + 1); }}>
-          {t('Replay journey')}
-        </Button>
-      )}
-    </Flex>
+    <GlobeFrame
+      guesses={guesses}
+      correctCountry={correctCountry}
+      width={width}
+      height={height}
+      boxRef={containerRef}
+      canvasRef={canvasRef}
+      onReplay={() => { completedRef.current = false; setReplay((value) => value + 1); }}
+    />
   );
 }

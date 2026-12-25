@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   EndDialog,
   GameLayout,
@@ -9,7 +9,7 @@ import {
 import './App.css';
 import { AboutSection } from './components/about-section';
 import { CorrectCountry } from './components/correct-country';
-import GlobeJourney from './components/globe/globe-journey';
+import GlobeFrame from './components/globe/globe-frame';
 import GuessList from './components/guess-list/guess-list';
 import { Navbar } from './components/navbar/navbar';
 import { SelectCountry } from './components/select-country/select-country';
@@ -22,6 +22,12 @@ import { todayKeyLocal } from './helpers/daily';
 import { getDailyCountry } from './helpers/getRandomCountry';
 import { useLanguage } from './hooks/useLanguage';
 import { GameResult, UserStatsService } from './services/userStats';
+
+// The globe and its map are large, and only the result needs them. If they cannot
+// load (offline, or a new version was deployed), the rest of the result still works.
+const loadGlobe = () =>
+  import('./components/globe/globe-journey').catch(() => ({ default: GlobeFrame }));
+const GlobeJourney = lazy(loadGlobe);
 
 const todaysCountry = getDailyCountry();
 const todayKey = todayKeyLocal();
@@ -64,6 +70,9 @@ function App() {
   useEffect(() => {
     document.title = `Statle — ${t('Guess the country from its statistics')}`;
   }, [t]);
+
+  // Ready before the round ends.
+  useEffect(() => void loadGlobe(), []);
 
   // Country is always today's country in daily mode
   const [country] = useState(todaysCountry);
@@ -111,7 +120,9 @@ function App() {
           {over && endRevealDone && (
             <GameResultSection ref={resultRef} gameStatus={gameStatus}>
               <CorrectCountry country={country} gameStatus={gameStatus} guessCount={guessCount} />
-              <GlobeJourney guesses={journeyGuesses} correctCountry={journeyCountry} />
+              <Suspense fallback={<GlobeFrame guesses={journeyGuesses} correctCountry={journeyCountry} />}>
+                <GlobeJourney guesses={journeyGuesses} correctCountry={journeyCountry} />
+              </Suspense>
             </GameResultSection>
           )}
 

@@ -4,7 +4,6 @@ import { ClueCard } from '@joewdavies/minigame-kit';
 import { countriesMap, Country, getCountryName } from '../../data/countries/countries';
 import type { CountryStats } from '../../data/stats/stats';
 import { Transition } from '@mantine/core';
-import { motion } from 'framer-motion';
 import { useLanguage } from '../../hooks/useLanguage';
 
 // ⬇️ Tabler icons (add/remove as you like)
@@ -145,11 +144,7 @@ export function StatClues({
                   {(styles) => (
                     <Box
                       style={styles}
-                      component={motion.div}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.4 }}
-                      className={isNew ? 'new-clue stat-clue-box' : 'stat-clue-box'}
+                      className={isNew ? 'mgk-enter new-clue stat-clue-box' : 'mgk-enter stat-clue-box'}
                     >
                       <Group gap="xs" wrap="nowrap">
                         {icons[s.key]}
