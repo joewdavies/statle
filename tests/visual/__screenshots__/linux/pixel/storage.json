@@ -1,0 +1,6 @@
+{
+ "mantine-color-scheme-value": "light",
+ "statle:daily:2026-02-10:finished": "won",
+ "statle:daily:2026-02-10:state": "{\"guesses\":[\"Belarus\",\"\",\"\",\"\",\"\",\"\"],\"guessCount\":1,\"gameStatus\":\"won\"}",
+ "statleHistory.v1": "{\"v\":1,\"items\":[{\"date\":\"2026-02-07\",\"countryCode\":\"FR\",\"countryName\":\"France\",\"result\":\"won\",\"guessCount\":3,\"guesses\":[\"Chad\",\"Chad\",\"Chad\"],\"at\":0},{\"date\":\"2026-02-08\",\"countryCode\":\"BR\",\"countryName\":\"Brazil\",\"result\":\"lost\",\"guessCount\":6,\"guesses\":[\"Chad\",\"Chad\",\"Chad\",\"Chad\",\"Chad\",\"Chad\"],\"at\":0},{\"date\":\"2026-02-09\",\"countryCode\":\"JP\",\"countryName\":\"Japan\",\"result\":\"won\",\"guessCount\":2,\"guesses\":[\"Chad\",\"Chad\"],\"at\":0},{\"date\":\"2026-02-10\",\"countryCode\":\"BY\",\"countryName\":\"Belarus\",\"result\":\"won\",\"guesses\":[\"Belarus\"],\"guessCount\":1,\"at\":0}]}"
+}
