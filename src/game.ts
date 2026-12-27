@@ -4,6 +4,7 @@ import { MAX_GUESSES } from './constants';
 export const game: GameConfig = {
   id: 'statle',
   name: 'Statle',
+  byline: 'by Joseph Davies',
   maxGuesses: MAX_GUESSES,
   // The first daily puzzle was #1.
   firstPuzzle: '2025-11-03',
